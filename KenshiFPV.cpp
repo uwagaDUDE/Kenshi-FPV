@@ -882,6 +882,7 @@ static bool  s_firstPersonActive   = false;  // detached cam is in first-person 
 // hard teardown.  Fixes "FP disables when loading between chunks" (user 2026-07-29).
 static bool  s_userWantsFP         = false;
 static hand s_fpDrawnOwner;
+static ULONGLONG s_fpDrawBufferPressMs = 0;  // Attack pressed during the R-draw animation (weaponInHands still null): fires the frame the weapon lands in hand
 static volatile bool s_fpToggleRequested = false;  // P-key edge -> consumed on game thread
 static bool  s_fpSuspendedForInv   = false;  // FP paused while the inventory face-cam runs
 static float s_fpSensitivityFP     = 1.0f;   // [FirstPerson] Sensitivity (mouse-look scale)
@@ -1141,11 +1142,19 @@ static float         s_fpActionClearFwd    = 2.0f;  // [FirstPerson] ActionClear
                                                     // get-up) to push the camera clear of the swinging/kneeling
                                                     // body that otherwise clips through the lens. 0 = off.
 static float         s_fpBodyYaw         = 0.0f;   // runtime: smoothed VISIBLE body yaw (model only —
-                                                   // the eye mounts on the view yaw, so turning the
-                                                   // body never moves the camera). Lerps toward view.
+                                                   // the synthetic eye mounts the neck offset on THIS
+                                                   // yaw, so turning the view never swings the eye).
 static const float   FP_BODY_TURN        = 0.20f;  // per-frame body-yaw lerp toward the view
 static const float FP_HEAD_LEN     = 1.8f;   // neck-pivot to eye (fallback model)
 static const float FP_BONE_SMOOTH  = 0.45f;  // per-frame height lerp (damps stride bob)
+// Minimum distance from the head-bone centre to the lens, along the VIEW forward.
+// The old tuned ForwardOffset (1.0) parks the eye INSIDE the skull: interior
+// faces/textures render as artifacts whenever the pixel head-hide uniform is
+// unavailable (another mod owns character.hlsl) and the bone-shrink fallback
+// only partially collapses the male morph remnant.  2.2 puts the lens just
+// OUTSIDE the head mesh in every look direction (forward/side/back), so the
+// remnant can never fill the screen; user ForwardOffset above the floor wins.
+static const float FP_EYE_MIN_FORWARD = 2.2f;
 
 // -----------------------------------------------------------------------
 // Native Controls-menu keybinds (v1.7.3) — TOGGLE + SPEED ONLY.
@@ -2893,6 +2902,7 @@ static void otsRestoreNames();   // fwd decl — defined with the OTS camera cod
 static void clearAllState()
 {
     s_fpDrawnOwner = hand();
+    s_fpDrawBufferPressMs = 0;
     s_mode              = MODE_VANILLA;
     s_wHeld             = false;
     s_aHeld             = false;
@@ -4340,7 +4350,14 @@ static bool fpGetHeadWorld(Ogre::Vector3& out)
     s_fpBoneEyeUp = (strstr(used, "Neck") != nullptr) ? 2.4f
                   : (usedIdx >= 0 && !s_fpTrueBoneEye ? BONE_SYNTH_UP[usedIdx] : 1.0f);
     Ogre::Vector3 boneModel = b->_getDerivedPosition();
-    float mountYaw = s_fpYawSm;   // render-smoothed view yaw (== s_fpYaw when LookSmooth=0)
+    // BODY yaw, not view yaw (movement bug): boneModel is model-space, i.e.
+    // already oriented by the body's facing.  Rotating it by the VIEW yaw
+    // double-rotates the offset — at idle (offset ~0) invisible, but during
+    // the run cycle the leaning torso puts the neck several units forward in
+    // model space, and looking sideways/backward while moving swung the eye
+    // behind the character ("camera flies behind your back when moving").
+    // s_fpBodyYaw is maintained every frame in fpDriveFrame before this runs.
+    float mountYaw = s_fpBodyYaw;
     Ogre::Quaternion qBody(Ogre::Radian(mountYaw), Ogre::Vector3::UNIT_Y);
     out = root + qBody * boneModel;
 
@@ -4906,7 +4923,9 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
         if (dropScale > 2.0f) dropScale = 2.0f;
         eye.y += -(s_fpEyeDrop * dropScale) + s_fpEyeUpAdjust + stairLift;
         Ogre::Vector3 fwd(-sinf(s_fpYawSm), 0.0f, -cosf(s_fpYawSm));
-        eye += fwd * ((s_fpFwdOffset + s_fpMoveFwdSmooth) * fwdScale);
+        float fwdTotT = s_fpFwdOffset + s_fpMoveFwdSmooth;
+        if (fwdTotT < FP_EYE_MIN_FORWARD) fwdTotT = FP_EYE_MIN_FORWARD;  // never inside the skull (see FP_EYE_MIN_FORWARD)
+        eye += fwd * (fwdTotT * fwdScale);
 
         // Optional additive clearances (default 0 = inert) kept from our tuning:
         // gait-forward while jog/sprinting, and committed-action clearance.  They
@@ -4969,9 +4988,11 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
             float sideAmt = fabsf(sinf(relYaw));
             sideFwd = s_fpSideLookFwd * sideAmt;
         }
+        float fwdTotS = s_fpFwdOffset + leanFwd + sideFwd;
+        if (fwdTotS < FP_EYE_MIN_FORWARD) fwdTotS = FP_EYE_MIN_FORWARD;  // never inside the skull (see FP_EYE_MIN_FORWARD)
         eye = s_fpHeadSmooth
             + q * Ogre::Vector3(0.0f, s_fpBoneEyeUp + s_fpEyeUpAdjust + leanUp,
-                                -((s_fpFwdOffset + leanFwd + sideFwd) * s_fpEnemyClearSmooth));
+                                -(fwdTotS * s_fpEnemyClearSmooth));
 
         // One-frame look-ahead — ONLY along the view forward.  The bone pose read
         // this frame is the previous frame's animation result; at sprint speed that
@@ -5049,9 +5070,11 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
 
         Ogre::Vector3 neck = mvFP->pos;
         neck.y += (s_fpEyeHeight - FP_HEAD_LEN);
+        float fwdTotF = s_fpFwdOffset + s_fpLeanFwd;
+        if (fwdTotF < FP_EYE_MIN_FORWARD) fwdTotF = FP_EYE_MIN_FORWARD;  // never inside the skull (see FP_EYE_MIN_FORWARD)
         eye = neck
             + q * Ogre::Vector3(0.0f, FP_HEAD_LEN,
-                                -(s_fpFwdOffset + s_fpLeanFwd));
+                                -fwdTotF);
     }
 
     if (s_fpNode)
@@ -8125,7 +8148,11 @@ static bool fpPlayAirSwing(Character* character)
         || character->isDead() || isProtectedAnimationState(character))
         return false;
     CharacterHuman* human = character->isHuman();
-    if (!human || !human->weaponInHands || !human->weaponInHands->isSword())
+    // Any melee weapon, not just blades: isSword() silently rejected axes,
+    // blunt weapons and polearms ("drawn weapon still cannot attack").
+    // chooseAttack below returns null for genuinely unsuitable weapons
+    // (ranged), which the caller already handles.
+    if (!human || !human->weaponInHands)
         return false;
     CombatClass* combat = human->getCombatClass();
     CharStats* stats = human->getStats();
@@ -8161,7 +8188,18 @@ static void manualAttackPressTick()
     else if (!s_manualAttackOn)                                   why = "manual_off";  // E is a manual-attack control
     else if (s_firstPersonActive && dcUiWantsCursor())             why = "ui";
     else if (s_firstPersonActive && s_freeMoveAnchor->isHuman()
-             && !s_freeMoveAnchor->isHuman()->weaponInHands)       why = "weapon_sheathed";
+             && !s_freeMoveAnchor->isHuman()->weaponInHands)
+    {
+        // Pressed during the R-draw animation (weaponInHands lands a beat
+        // after drawWeapon() returns): BUFFER it instead of dropping it —
+        // manualBlockTick fires it the frame the weapon is in hand.  This
+        // was "drawn weapon cannot attack": every press inside the draw
+        // window vanished silently (VerbLog-only reason, verbose off).
+        if (s_fpDrawnOwner == s_freeMoveAnchor)
+        { s_fpDrawBufferPressMs = press; why = "drawing_buffered"; }
+        else
+            why = "weapon_sheathed";
+    }
     else if (s_staggerStartMs != 0)                               why = "staggered";   // dropped, never buffered
     else if (s_attackActive)                                      why = "in_flight";   // one swing until it finishes
     else if (now < s_attackRecoveryUntilMs)                       why = "recovery";    // last swing's follow-through
@@ -8178,7 +8216,7 @@ static void manualAttackPressTick()
     {
         char b[96];
         sprintf_s(b, sizeof(b), "[KenshiFPV] attack_press_ignored reason=%s", why);
-        VerbLog(b);
+        DebugLog(b);   // not VerbLog: a silently dropped press reads as "weapon cannot attack"
         return;
     }
     s_attackCommitUntilMs   = press + (ULONGLONG)s_attackWindowMs;
@@ -8199,7 +8237,7 @@ static void fpPlayGuardPose(Character* character)
         || isProtectedAnimationState(character))
         return;
     CharacterHuman* human = character->isHuman();
-    if (!human || !human->weaponInHands || !human->weaponInHands->isSword()) return;
+    if (!human || !human->weaponInHands) return;   // any melee weapon (see fpPlayAirSwing)
     CombatClass* combat = character->getCombatClass();
     CharStats* stats = character->getStats();
     if (!combat || !combat->animation || !stats) return;
@@ -8226,6 +8264,24 @@ static void manualBlockTick()
     manualAimTick();
     manualStaggerTick();
     manualDodgePressTick();
+    // Buffered post-draw attack (see manualAttackPressTick): the frame the
+    // drawn weapon actually lands in hand, re-issue the press so the normal
+    // gate swings immediately.  Expires after 1.5 s so a stale press from a
+    // draw that never completed cannot fire a surprise swing later.
+    if (s_fpDrawBufferPressMs != 0)
+    {
+        ULONGLONG nowB = GetTickCount64();
+        CharacterHuman* humanB = s_freeMoveAnchor ? s_freeMoveAnchor->isHuman() : nullptr;
+        if (nowB - s_fpDrawBufferPressMs > 1500)
+            s_fpDrawBufferPressMs = 0;
+        else if (humanB && humanB->weaponInHands)
+        {
+            s_attackPressMs        = nowB;
+            s_attackSeenPressMs    = 0;
+            s_fpDrawBufferPressMs  = 0;
+            DebugLog("[FPV] buffered attack fired after draw");
+        }
+    }
     manualAttackPressTick();
     // "Held" = key down OR inside the perfect-block window after a press, so a
     // tap keeps vanilla's BLOCK order (and its visible +20 melee defence) on for
@@ -10134,6 +10190,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (human && human->weaponInHands)
         {
             s_fpDrawnOwner = hand();
+            s_fpDrawBufferPressMs = 0;
             human->sheatheWeapon();
             DebugLog("[FPV] weapon sheathed by R");
         }
@@ -10155,6 +10212,10 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     {
                         s_fpDrawnOwner = human->getHandle();
                         s_manualAttackOn = true;
+                        // First press after drawing must not be eaten by a
+                        // stale recovery/repeat window from before the draw.
+                        s_attackRecoveryUntilMs  = 0;
+                        s_attackAcceptedPressMs  = 0;
                         DebugLog("[FPV] weapon drawn by R");
                     }
                     break;
