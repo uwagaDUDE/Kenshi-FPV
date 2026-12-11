@@ -5082,14 +5082,20 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
     // the head plane relative to where the player is looking.  Body-yaw lag
     // during turns, run-lean bone offsets and enemy pullback can each swing
     // the raw eye backward; clamp the view-forward component to the same
-    // minimum clearance used inside the head.  Horizontal only (eye height
-    // untouched), anchored on the BODY root (dcBodyRoot handles ragdoll).
+    // minimum clearance used inside the head.  Horizontal only, anchored on
+    // the BODY root (dcBodyRoot handles ragdoll).
+    // User tune (2026-12-11): eye ~5% higher and ~15% further forward than
+    // the computed position — applied to the offsets from the body root so
+    // it tracks the current framing at any height/scale.
     {
         Ogre::Vector3 bodyRootE = dcBodyRoot(s_freeMoveAnchor);
         Ogre::Vector3 viewFwdH(-sinf(s_fpYawSm), 0.0f, -cosf(s_fpYawSm));
+        eye.y += (eye.y - bodyRootE.y) * 0.05f;
         Ogre::Vector3 toEye = eye - bodyRootE;
         toEye.y = 0.0f;
-        float fwdC = toEye.dotProduct(viewFwdH);
+        float fwdC0 = toEye.dotProduct(viewFwdH);
+        eye += viewFwdH * (fwdC0 * 0.15f);
+        float fwdC = fwdC0 * 1.15f;
         if (fwdC < FP_EYE_MIN_FORWARD)
             eye += viewFwdH * (FP_EYE_MIN_FORWARD - fwdC);
     }
@@ -8130,16 +8136,43 @@ static bool s_fpGuardPose = false;
 // "drawn weapon cannot attack" failure (technique chosen, pose never
 // started, nothing in the log).  Fall back to scanning `attacks` by
 // dataName/animName; fpUpdateWeaponPose resolves through here too.
-static AnimationData* fpFindAttackAnim(AnimationClass* animation, const std::string& name)
+static AnimationData* fpFindInAnimList(AnimsListsManager::AnimList* list, const std::string& name)
 {
-    if (!animation || name.empty() || !animation->myAnimList) return nullptr;
-    lektor<AnimationData*>& attacks = animation->myAnimList->attacks;
-    for (auto it = attacks.begin(); it != attacks.end(); ++it)
+    if (!list) return nullptr;
+    auto itA = list->allAnims.find(name);
+    if (itA != list->allAnims.end() && itA->second) return itA->second;
+    for (auto it = list->attacks.begin(); it != list->attacks.end(); ++it)
     {
         AnimationData* a = *it;
         if (a && (a->dataName == name || a->animName == name)) return a;
     }
     return nullptr;
+}
+
+static AnimationData* fpFindAttackAnim(AnimationClass* animation, const std::string& name)
+{
+    if (!animation || name.empty()) return nullptr;
+    // Per-character list first (populated once combat-mode init ran).
+    if (animation->myAnimList)
+    {
+        AnimationData* a = fpFindInAnimList(animation->myAnimList, name);
+        if (a) return a;
+    }
+    // Master humanoid list: setup at game init with every character anim.
+    // Field-proven 2026-12-11: per-character attacks==0 out of combat while
+    // techniques resolve fine ("bigchopv2"/"heavy swing" pose_no_anim) — the
+    // clips exist here and runAnimation_manualTiming can play them directly.
+    AnimsListsManager* mgr = AnimsListsManager::getSingleton();
+    if (mgr) return fpFindInAnimList(mgr->getCharacterList(), name);
+    return nullptr;
+}
+
+static unsigned fpMasterAttackCount()
+{
+    AnimsListsManager* mgr = AnimsListsManager::getSingleton();
+    if (!mgr) return 0;
+    AnimsListsManager::AnimList* list = mgr->getCharacterList();
+    return list ? (unsigned)list->attacks.size() : 0u;
 }
 
 static AnimationData* fpResolveAnimData(AnimationClass* animation, const std::string& name)
@@ -8172,12 +8205,24 @@ static bool fpStartPose(Character* character, AnimationClass* animation,
         if (clip) stored = clip->dataName;
         if (clip) DebugLog("[FPV] air swing fell back to first loaded attack anim");
     }
+    if (!clip && !guard)
+    {
+        AnimsListsManager* mgrFB = AnimsListsManager::getSingleton();
+        AnimsListsManager::AnimList* masterFB = mgrFB ? mgrFB->getCharacterList() : nullptr;
+        if (masterFB && masterFB->attacks.size() > 0)
+        {
+            clip = *masterFB->attacks.begin();
+            if (clip) stored = clip->dataName;
+            if (clip) DebugLog("[FPV] air swing fell back to first master attack anim");
+        }
+    }
     if (!clip)
     {
         char b[192];
         sprintf_s(b, sizeof(b),
-            "[FPV] pose_no_anim anim=%s attacks=%u guard=%d",
-            technique->animation.c_str(), attacksL ? (unsigned)attacksL->size() : 0u, guard ? 1 : 0);
+            "[FPV] pose_no_anim anim=%s attacks=%u master=%u guard=%d",
+            technique->animation.c_str(), attacksL ? (unsigned)attacksL->size() : 0u,
+            fpMasterAttackCount(), guard ? 1 : 0);
         DebugLog(b);
         return false;
     }
