@@ -232,6 +232,9 @@ static volatile ULONGLONG   s_lmbDoubleClickMs = 0;        // set by poll, consu
 // turns off or any UI opens (cursor freed for menus, unchanged).
 static volatile bool        s_camRotateToggle  = false;
 static bool                 s_ctrlPrevPoll     = false;     // poll thread only
+static bool                 s_ctrlActionPending = false;    // poll thread only: deferred Ctrl-edge action (cancelled by Ctrl+digit)
+static ULONGLONG            s_ctrlActionSinceMs = 0;        // poll thread only
+static bool                 s_ctrlActionWasFP   = false;    // poll thread only
 // XHAIR-TWEAK (user req 2026-09-04): draw our own fixed white "+" crosshair
 // and HIDE the game pointer while FP/OTS is engaged, instead of parking the
 // visible OS cursor at center.  The look math (cursor warp / rotate) is
@@ -382,6 +385,13 @@ static volatile ULONGLONG   s_wasdTapStartMs = 0;
 // Set by handleSelectPress on the down-edge (poll/native path); consumed in the main
 // loop.  Vanilla F still re-centers the camera; the retarget centers on the new anchor.
 static volatile bool        s_fSelectEdge    = false;
+// Ctrl+digit squad switch (user req 2026-12-11): poll thread records the
+// digit index on the edge; main loop resolves it against the anchor's
+// platoon roster and reuses the G/double-click switch path.  The suppress
+// flag stops the same Ctrl press from also firing FP sneak / OTS rotate.
+static volatile int         s_ctrlDigitIndex = -1;
+static volatile bool        s_ctrlDigitEdge  = false;
+static bool                 s_ctrlDigitSuppress = false;
 // Authoritative DC intent — set only by V-key; cleared only by V-key or hard shutdown.
 static volatile bool        s_userWantsDC         = false;
 // Hard-shutdown guard — set true the moment LOADGAME teardown is detected.
@@ -2622,6 +2632,29 @@ static DWORD WINAPI PollThread(LPVOID)
             s_lmbPrev = lmbDown;
         }
 
+        // Ctrl+digit squad switch (user req 2026-12-11): record the digit
+        // on its edge while Ctrl is held; the main loop resolves + switches.
+        // Runs BEFORE the Ctrl-edge block below and suppresses it, so a
+        // Ctrl+digit press never also toggles FP sneak / OTS rotate.
+        {
+            static bool s_digitPrev[9] = { false, false, false, false, false, false, false, false, false };
+            bool ctrlDownD = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+            s_ctrlDigitSuppress = false;
+            for (int d = 0; d < 9; ++d)
+            {
+                bool dn = (GetAsyncKeyState('1' + d) & 0x8000) != 0;
+                if (ctrlDownD && dn && !s_digitPrev[d]
+                    && s_mode == MODE_FREE_MOVE && !s_lootUiSuspendActive)
+                {
+                    s_ctrlDigitIndex = d;
+                    s_ctrlDigitEdge = true;
+                    s_ctrlDigitSuppress = true;
+                    s_ctrlActionPending = false;   // Ctrl+digit wins over plain-Ctrl action
+                }
+                s_digitPrev[d] = dn;
+            }
+        }
+
         // CTRL press edge — toggles camera-rotate mode while DC is active (the
         // apply lives in cameraUpdate_hook).  Only flips in DC so the toggle
         // state never desyncs from any out-of-DC CTRL use.
@@ -2630,12 +2663,28 @@ static DWORD WINAPI PollThread(LPVOID)
             // Do NOT toggle while a UI is open — CTRL is used for menu actions
             // (CTRL+click to move stacks in trade/inventory); flipping the crosshair
             // toggle there corrupts it (field 2026-06-21).
-            if (ctrlDown && !s_ctrlPrevPoll && s_mode == MODE_FREE_MOVE && !s_camRotateUiOpen)
+            // Deferred: a plain Ctrl press fires only after 250 ms without a
+            // digit (or on Ctrl release) so Ctrl+digit can cancel it — the
+            // digit lands after Ctrl in every real chord, so acting on the
+            // Ctrl edge itself would toggle sneak/rotate first.
+            if (ctrlDown && !s_ctrlPrevPoll && s_mode == MODE_FREE_MOVE && !s_camRotateUiOpen
+                && !s_ctrlDigitSuppress)
             {
-                if (s_firstPersonActive)
-                    s_sneakToggleRequested = true;
-                else
-                    s_camRotateToggle = !s_camRotateToggle;
+                s_ctrlActionPending = true;
+                s_ctrlActionSinceMs = GetTickCount64();
+                s_ctrlActionWasFP = s_firstPersonActive;
+            }
+            if (s_ctrlActionPending)
+            {
+                ULONGLONG nowCA = GetTickCount64();
+                if (!ctrlDown || nowCA - s_ctrlActionSinceMs >= 250)
+                {
+                    if (s_ctrlActionWasFP)
+                        s_sneakToggleRequested = true;
+                    else
+                        s_camRotateToggle = !s_camRotateToggle;
+                    s_ctrlActionPending = false;
+                }
             }
             s_ctrlPrevPoll = ctrlDown;
         }
@@ -2919,6 +2968,9 @@ static void clearAllState()
     s_camRotateToggle   = false;
     s_lmbDoubleClickMs  = 0;
     s_fSelectEdge       = false;
+    s_ctrlDigitEdge     = false;
+    s_ctrlDigitIndex    = -1;
+    s_ctrlDigitSuppress = false;
     s_selectedCharacter = nullptr;
     s_selectedMovement  = nullptr;
     s_freeMoveAnchor    = nullptr;
@@ -5106,13 +5158,16 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
         toEye.y = 0.0f;
         float fwdC0 = toEye.dotProduct(viewFwdH);
         eye += viewFwdH * (fwdC0 * 0.15f);
-        // Sustained run boost: +10% forward while jogging/running (JOG is
-        // the DC cruise tier, RUN/GROUPED the sprint tiers), smoothed so
-        // starting/stopping the run eases instead of snapping.
+        // Sustained run boost: +25% forward while moving briskly (user
+        // tune 2026-12-11: first +10%, then +15% more — "didn't feel it").
+        // Triggered by WASD held or a JOG/RUN/GROUPED gait, NOT speedOrders
+        // alone (that enum reads WALK for much WASD driving) — smoothed so
+        // starting/stopping eases instead of snapping.
         {
             MoveSpeed gaitNow = mvFP->speedOrders;
-            bool runningNow = fpMoving && (gaitNow == JOG || gaitNow == RUN || gaitNow == GROUPED);
-            float runTarget = runningNow ? 1.10f : 1.0f;
+            bool wasdHeldNow = s_wHeld || s_aHeld || s_sHeld || s_dHeld;
+            bool runningNow = fpMoving && (wasdHeldNow || gaitNow == JOG || gaitNow == RUN || gaitNow == GROUPED);
+            float runTarget = runningNow ? 1.25f : 1.0f;
             s_fpRunBoostSmooth += (runTarget - s_fpRunBoostSmooth) * 0.10f;
             eye += viewFwdH * (fwdC0 * 1.15f * (s_fpRunBoostSmooth - 1.0f));
         }
@@ -8177,30 +8232,62 @@ static bool s_fpGuardPose = false;
 // "drawn weapon cannot attack" failure (technique chosen, pose never
 // started, nothing in the log).  Fall back to scanning `attacks` by
 // dataName/animName; fpUpdateWeaponPose resolves through here too.
+// Normalized animation-name matching: technique strings ("heavy swing",
+// "bigchopv2", "blk front hi") differ from clip dataName/animName by
+// spaces/underscores/case across lists — compare alnum-only lowercase.
+static std::string fpNormAnim(const std::string& s)
+{
+    std::string o;
+    for (size_t i = 0; i < s.size(); ++i)
+    {
+        unsigned char c = (unsigned char)s[i];
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+            o += (char)tolower(c);
+    }
+    return o;
+}
+
+static bool fpAnimNameMatch(AnimationData* a, const std::string& normName)
+{
+    return a && (fpNormAnim(a->dataName) == normName || fpNormAnim(a->animName) == normName);
+}
+
 static AnimationData* fpFindInAnimList(AnimsListsManager::AnimList* list, const std::string& name)
 {
     if (!list) return nullptr;
     auto itA = list->allAnims.find(name);
     if (itA != list->allAnims.end() && itA->second) return itA->second;
+    const std::string normName = fpNormAnim(name);
     for (auto it = list->attacks.begin(); it != list->attacks.end(); ++it)
-    {
-        AnimationData* a = *it;
-        if (a && (a->dataName == name || a->animName == name)) return a;
-    }
+        if (fpAnimNameMatch(*it, normName)) return *it;
     // allAnims keys are not necessarily the technique animation string
     // (field: master attacks==0 and find() misses) — scan the VALUES by the
     // clips' own dataName/animName before giving up.
     for (auto it = list->allAnims.begin(); it != list->allAnims.end(); ++it)
-    {
-        AnimationData* a = it->second;
-        if (a && (a->dataName == name || a->animName == name)) return a;
-    }
+        if (fpAnimNameMatch(it->second, normName)) return it->second;
     return nullptr;
 }
 
-static AnimationData* fpFirstCombatAnim(AnimsListsManager::AnimList* list)
+static AnimationData* fpFirstCombatAnim(AnimsListsManager::AnimList* list, const std::string& wantName)
 {
     if (!list) return nullptr;
+    // Prefer a weapon-appropriate clip: normalized technique name contained
+    // in (or containing) the clip's names — e.g. "heavy swing" techniques
+    // pick a heavy-swing clip instead of an arbitrary first combat clip.
+    const std::string normWant = fpNormAnim(wantName);
+    if (!normWant.empty())
+    {
+        for (auto it = list->allAnims.begin(); it != list->allAnims.end(); ++it)
+        {
+            AnimationData* a = it->second;
+            if (!a || a->isCombatMode != YesNoMaybe::YES) continue;
+            std::string dn = fpNormAnim(a->dataName);
+            std::string an = fpNormAnim(a->animName);
+            if (dn.find(normWant) != std::string::npos || an.find(normWant) != std::string::npos
+                || normWant.find(dn) != std::string::npos || normWant.find(an) != std::string::npos)
+                return a;
+        }
+    }
     for (auto it = list->attacks.begin(); it != list->attacks.end(); ++it)
         if (*it) return *it;
     for (auto it = list->allAnims.begin(); it != list->allAnims.end(); ++it)
@@ -8252,8 +8339,15 @@ static AnimationData* fpResolveAnimData(AnimationClass* animation, const std::st
     if (clip) return clip;
     // Technique strings ("bigchopv2", "heavy swing") are Ogre animation
     // names on the skeleton; the ByOgreName resolver indexes those.
-    clip = animation->getAnimationDataByOgreName(name);
-    if (clip) return clip;
+    // Try spelling variants (spaces/underscores/case) before list scans.
+    {
+        std::string us = name, lo = name;
+        for (size_t i = 0; i < us.size(); ++i) if (us[i] == ' ') us[i] = '_';
+        for (size_t i = 0; i < lo.size(); ++i) lo[i] = (char)tolower((unsigned char)lo[i]);
+        clip = animation->getAnimationDataByOgreName(us);
+        if (!clip) clip = animation->getAnimationDataByOgreName(lo);
+        if (clip) return clip;
+    }
     return fpFindAttackAnim(animation, name);
 }
 
@@ -8283,7 +8377,7 @@ static bool fpStartPose(Character* character, AnimationClass* animation,
     {
         AnimsListsManager* mgrFB = AnimsListsManager::getSingleton();
         AnimsListsManager::AnimList* masterFB = mgrFB ? mgrFB->getCharacterList() : nullptr;
-        clip = fpFirstCombatAnim(masterFB);
+        clip = fpFirstCombatAnim(masterFB, technique->animation);
         if (clip) stored = clip->dataName;
         if (clip) DebugLog("[FPV] air swing fell back to first master attack anim");
     }
@@ -8371,6 +8465,8 @@ static bool fpPlayAirSwing(Character* character)
     return true;
 }
 
+static Character* manualAttackFindFoe(CombatClass* cc, Character* me);   // fwd decl (defined with manualAttackInject)
+
 static void manualAttackPressTick()
 {
     ULONGLONG press = s_attackPressMs;
@@ -8404,8 +8500,46 @@ static void manualAttackPressTick()
     else if (!s_freeMoveAnchor->isInCombatMode(true, true)
              && (s_lastInCombatMs == 0 || now - s_lastInCombatMs > 1500))
     {
-        if (fpPlayAirSwing(s_freeMoveAnchor)) return;
-        why = "no_combat";
+        // TARGETED DAMAGE PATH (user 2026-12-11: "animation plays but the
+        // target in front takes no damage"): an air swing can never hurt
+        // anyone — Kenshi damage only flows through a real combat target.
+        // If a foe is in front within reach, engage vanilla combat against
+        // them (initCombatMode is what a player attack order does) and let
+        // the normal commit below inject the swing through CombatClass,
+        // which plays the weapon's own technique AND lands the hit.
+        bool targetedEngaged = false;
+        if (s_firstPersonActive)
+        {
+            CombatClass* ccFP = s_freeMoveAnchor->getCombatClass();
+            Character* foeFP = ccFP ? manualAttackFindFoe(ccFP, s_freeMoveAnchor) : nullptr;
+            CharacterHuman* humanFP = s_freeMoveAnchor->isHuman();
+            CharStats* statsFP = humanFP ? humanFP->getStats() : nullptr;
+            if (foeFP && foeFP->movement && s_freeMoveAnchor->movement && statsFP)
+            {
+                const float reachFP = statsFP->getCurrentWeaponLength();
+                Ogre::Vector3 toFoe = foeFP->movement->pos - s_freeMoveAnchor->movement->pos;
+                toFoe.y = 0.0f;
+                float distFP = toFoe.length();
+                Ogre::Vector3 viewFwdFP(-sinf(s_fpYawSm), 0.0f, -cosf(s_fpYawSm));
+                float dotFP = distFP > 0.01f ? (toFoe / distFP).dotProduct(viewFwdFP) : 0.0f;
+                if (distFP <= reachFP * 1.6f + 2.0f && dotFP > 0.4f)
+                {
+                    ccFP->currentTarget = foeFP;
+                    bool initOk = ccFP->initCombatMode(foeFP->getHandle(), 0, true);
+                    targetedEngaged = true;
+                    char b[160];
+                    sprintf_s(b, sizeof(b),
+                        "[FPV] targeted engage dist=%.1f reach=%.1f dot=%.2f init=%d", distFP, reachFP, dotFP, initOk ? 1 : 0);
+                    DebugLog(b);
+                }
+            }
+        }
+        if (!targetedEngaged)
+        {
+            if (fpPlayAirSwing(s_freeMoveAnchor)) return;
+            why = "no_combat";
+        }
+        // targetedEngaged: why stays null -> commit window below -> vanilla inject
     }
     if (why)
     {
@@ -10222,7 +10356,30 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             ULONGLONG dcMs       = s_lmbDoubleClickMs;
             bool      dcSwitch   = (dcMs > 0 && (GetTickCount64() - dcMs) <= 600);
             bool      fSwitch    = s_fSelectEdge;
-            bool      wantSwitch = dcSwitch || fSwitch;
+            // Ctrl+digit (user req 2026-12-11): digit N selects the Nth
+            // member of the anchor's platoon in vanilla roster order and
+            // hands control to them through this same switch path.
+            bool      ctrlSwitch = false;
+            if (s_ctrlDigitEdge)
+            {
+                s_ctrlDigitEdge = false;
+                ActivePlatoon* platoonCD = s_freeMoveAnchor->getPlatoon();
+                if (platoonCD && ou->player)
+                {
+                    const lektor<Character*>& playersCD = ou->player->getAllPlayerCharacters();
+                    int idxCD = 0;
+                    for (auto itCD = playersCD.begin(); itCD != playersCD.end(); ++itCD)
+                    {
+                        Character* candCD = *itCD;
+                        if (!candCD || !candCD->isPlayerCharacter()
+                            || candCD->getPlatoon() != platoonCD)
+                            continue;
+                        if (idxCD == s_ctrlDigitIndex) { sel = candCD; ctrlSwitch = true; break; }
+                        ++idxCD;
+                    }
+                }
+            }
+            bool      wantSwitch = dcSwitch || fSwitch || ctrlSwitch;
             if (wantSwitch && sel && sel != s_freeMoveAnchor && sel->isPlayerCharacter())
             {
                 s_lmbDoubleClickMs    = 0;   // consumed
@@ -10261,8 +10418,9 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 s_playerPointClickActive = false;
                 s_holdPosValid           = false;
                 s_idleHoldEngaged        = false;
-                DebugLog(fSwitch ? "[KenshiFPV] camera_lock_retarget_selection_fkey"
-                                 : "[KenshiFPV] camera_lock_retarget_selection_doubleclick");
+                DebugLog(ctrlSwitch ? "[KenshiFPV] camera_lock_retarget_selection_ctrldigit"
+                         : fSwitch ? "[KenshiFPV] camera_lock_retarget_selection_fkey"
+                                   : "[KenshiFPV] camera_lock_retarget_selection_doubleclick");
                 ou->player->startTrackCharacter(s_freeMoveAnchor);
                 // Re-apply the FP head/hair hide to the NEW anchor so first-person
                 // still hides the now-controlled character's own head/hair.
@@ -10414,6 +10572,86 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         DebugLog("[FPV] weapon drawn by R");
                     }
                     break;
+                }
+            }
+        }
+    }
+
+    // Weapon slots 1/2 (user req 2026-12-11): with two equipped weapons the
+    // R-draw only ever picks the preferred one — digit keys select which
+    // equipped weapon is in hand.  Same gates as R; pressing the slot of the
+    // currently drawn weapon sheathes it (R semantics per-slot).
+    {
+        static bool s_slotPrev[2] = { false, false };
+        bool slotDown[2];
+        slotDown[0] = (GetAsyncKeyState('1') & 0x8000) != 0;
+        slotDown[1] = (GetAsyncKeyState('2') & 0x8000) != 0;
+        for (int slotI = 0; slotI < 2; ++slotI)
+        {
+            bool pressedSlot = slotDown[slotI] && !s_slotPrev[slotI];
+            s_slotPrev[slotI] = slotDown[slotI];
+            if (!pressedSlot) continue;
+            if (!(s_firstPersonActive && s_mode == MODE_FREE_MOVE
+                  && s_freeMoveAnchor && !dcUiWantsCursor() && isKenshiForeground()
+                  && !s_freeMoveAnchor->isDead() && !isProtectedAnimationState(s_freeMoveAnchor)
+                  && !s_attackActive && !s_dodgeActiveTech && s_staggerStartMs == 0))
+                continue;
+            CharacterHuman* humanS = s_freeMoveAnchor->isHuman();
+            Inventory* invS = humanS ? humanS->getInventory() : nullptr;
+            if (!humanS || !invS) continue;
+            Weapon* slotW[2] = { nullptr, nullptr };
+            std::string slotSec[2];
+            int foundS = 0;
+            lektor<InventorySection*>& sectionsS = invS->getAllSections();
+            for (auto itS = sectionsS.begin(); itS != sectionsS.end() && foundS < 2; ++itS)
+            {
+                InventorySection* secS = *itS;
+                if (!secS || !secS->isAnEquippedItemSection) continue;
+                const Ogre::vector<InventorySection::SectionItem>::type& itemsS = secS->getItems();
+                for (size_t iiS = 0; iiS < itemsS.size() && foundS < 2; ++iiS)
+                {
+                    Item* itemS = itemsS[iiS].item;
+                    Weapon* wS = itemS ? itemS->isWeapon() : nullptr;
+                    if (wS)
+                    {
+                        slotW[foundS] = wS;
+                        slotSec[foundS] = secS->name;
+                        ++foundS;
+                    }
+                }
+            }
+            if (slotI >= foundS || !slotW[slotI])
+            {
+                DebugLog("[FPV] weapon slot empty");
+                continue;
+            }
+            if (humanS->weaponInHands == slotW[slotI])
+            {
+                s_fpDrawnOwner = hand();
+                s_fpDrawBufferPressMs = 0;
+                humanS->sheatheWeapon();
+                DebugLog("[FPV] weapon sheathed by slot key");
+            }
+            else
+            {
+                if (humanS->weaponInHands)
+                {
+                    s_fpDrawnOwner = hand();
+                    s_fpDrawBufferPressMs = 0;
+                    humanS->sheatheWeapon();
+                }
+                const std::string secNameS = slotSec[slotI];
+                if (humanS->drawWeapon(slotW[slotI], secNameS))
+                {
+                    s_fpDrawnOwner = humanS->getHandle();
+                    s_manualAttackOn = true;
+                    s_attackRecoveryUntilMs  = 0;
+                    s_attackAcceptedPressMs  = 0;
+                    s_fpDrawBufferPressMs = 0;
+                    char b[128];
+                    sprintf_s(b, sizeof(b), "[FPV] weapon slot %d drawn section=%s",
+                              slotI + 1, secNameS.c_str());
+                    DebugLog(b);
                 }
             }
         }
@@ -12598,6 +12836,37 @@ static void processKeys_hook(GameWorld* thisptr)
         {
             if ((*it)->name == "stop_movement") it = key->events.erase(it);
             else ++it;
+        }
+    }
+    // OUR KEYS OVERRIDE VANILLA (user req 2026-12-11): in FP, digits 1/2 are
+    // weapon slots and Ctrl+digit is squad switch — the same physical keys
+    // must not ALSO fire vanilla's digit commands (squad select / control
+    // groups).  Drop digit-bound events (DIK_1..9 = 0x02..0x0A, VK_1..9 =
+    // 0x31..0x39 for rebound configs) only while our key physically wins:
+    // 1/2 whenever down in FP, 3-9 only under Ctrl (plain digits keep
+    // vanilla behaviour).  Mirrors the block/speed suppression below.
+    if (key && s_firstPersonActive && s_mode == MODE_FREE_MOVE
+        && !s_dcShutdownInProgress && !dcUiWantsCursor())
+    {
+        bool ctrlDownPk = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+        bool dig1DownPk = (GetAsyncKeyState('1') & 0x8000) != 0;
+        bool dig2DownPk = (GetAsyncKeyState('2') & 0x8000) != 0;
+        if (dig1DownPk || dig2DownPk || ctrlDownPk)
+        {
+            for (auto it = key->events.begin(); it != key->events.end(); )
+            {
+                int bddPk = (*it)->bound;
+                bool dik12 = (bddPk == 0x02 || bddPk == 0x03);
+                bool vk12  = (bddPk == '1' || bddPk == '2');
+                bool dikCtrlDigit = ctrlDownPk && bddPk >= 0x02 && bddPk <= 0x0A;
+                bool vkCtrlDigit  = ctrlDownPk && bddPk >= '0' && bddPk <= '9';
+                bool dropPk = (dig1DownPk && (bddPk == 0x02 || bddPk == '1'))
+                           || (dig2DownPk && (bddPk == 0x03 || bddPk == '2'))
+                           || dikCtrlDigit || vkCtrlDigit;
+                (void)dik12; (void)vk12;
+                if (dropPk) it = key->events.erase(it);
+                else ++it;
+            }
         }
     }
     // MANUAL BLOCK: while DC is on, our Block key must not also flip vanilla's
