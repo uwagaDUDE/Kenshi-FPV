@@ -87,7 +87,7 @@ By default your character still blocks on their own while manual combat is on; t
 
 ## Configuration
 
-Everything is easiest to change in-game under **Options → Kenshi FPV**. For hand-editing, `KenshiFPV.ini` lives in the mod folder:
+Everything is easiest to change in-game under **Options → Kenshi FPV**. For hand-editing, `KenshiFPV.ini` lives in the mod folder. Upgrading from Direct Control? If only a `WASDCombatPlugin.ini` sits next to the DLL, it is copied to `KenshiFPV.ini` automatically on first load (keybinds, settings and native binds carry over; the old file is left untouched):
 
 - **`[Keybinds]`** — rebind any key. Valid names: letters (`W`), digits (`5`), `F1`..`F24`, `SPACE`, `TAB`, `SHIFT`, `CONTROL`, arrow keys, `NUMPAD0`..`9`, or `OEM_1`..`8` for international layouts. Sneak is always `Shift` + the SneakToggle key. Leave `KeyLayout = 2` alone — it stops the one-time v1.5 key update from running again.
 - **`[Settings]`** — highlights:

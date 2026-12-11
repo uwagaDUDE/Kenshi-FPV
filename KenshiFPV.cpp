@@ -1280,6 +1280,35 @@ static void getConfigPath(char* out, size_t cap)
         else       { out[0] = '\0'; }
     }
     strcat_s(out, cap, "KenshiFPV.ini");
+
+    // One-time config migration (Kenshi FPV rebrand): a player upgrading in
+    // place still has their tuned WASDCombatPlugin.ini (keybinds, settings,
+    // native binds, KeyLayout stamp) next to the DLL. Copy it to the new
+    // name ONCE instead of overwriting their settings with factory defaults.
+    // The legacy file is left untouched so the original mod keeps working
+    // if both are installed side by side.
+    static bool s_configMigrationTried = false;
+    if (!s_configMigrationTried && out[0] &&
+        GetFileAttributesA(out) == INVALID_FILE_ATTRIBUTES)
+    {
+        s_configMigrationTried = true;
+        char legacy[MAX_PATH];
+        strcpy_s(legacy, sizeof(legacy), out);
+        char* slash = strrchr(legacy, '\\');
+        if (slash)
+        {
+            strcpy_s(slash + 1, sizeof(legacy) - (size_t)(slash + 1 - legacy),
+                     "WASDCombatPlugin.ini");
+            if (GetFileAttributesA(legacy) != INVALID_FILE_ATTRIBUTES &&
+                CopyFileA(legacy, out, FALSE))
+            {
+                char mbuf[MAX_PATH * 2 + 64];
+                sprintf_s(mbuf, sizeof(mbuf),
+                    "[KenshiFPV] dc_config_migrated from=%s to=%s", legacy, out);
+                DebugLog(mbuf);
+            }
+        }
+    }
 }
 
 static void writeDefaultConfig(const char* path)
