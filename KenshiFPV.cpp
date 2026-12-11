@@ -5077,6 +5077,23 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
                                 -fwdTotF);
     }
 
+    // Eye-plane invariant ("camera flies behind your back when moving"):
+    // whatever the branch above computed, the lens must never end up BEHIND
+    // the head plane relative to where the player is looking.  Body-yaw lag
+    // during turns, run-lean bone offsets and enemy pullback can each swing
+    // the raw eye backward; clamp the view-forward component to the same
+    // minimum clearance used inside the head.  Horizontal only (eye height
+    // untouched), anchored on the BODY root (dcBodyRoot handles ragdoll).
+    {
+        Ogre::Vector3 bodyRootE = dcBodyRoot(s_freeMoveAnchor);
+        Ogre::Vector3 viewFwdH(-sinf(s_fpYawSm), 0.0f, -cosf(s_fpYawSm));
+        Ogre::Vector3 toEye = eye - bodyRootE;
+        toEye.y = 0.0f;
+        float fwdC = toEye.dotProduct(viewFwdH);
+        if (fwdC < FP_EYE_MIN_FORWARD)
+            eye += viewFwdH * (FP_EYE_MIN_FORWARD - fwdC);
+    }
+
     if (s_fpNode)
     {
         s_fpNode->setPosition(eye);
@@ -8106,14 +8123,66 @@ static std::string s_fpPoseClip;
 static ULONGLONG s_fpPoseStart = 0;
 static bool s_fpGuardPose = false;
 
+// Resolve an AnimationData by technique animation name.  Out of combat the
+// attack clips are not necessarily registered in allAnims (vanilla registers
+// them on combat-mode init), so getAnimationData() misses even though the
+// clip exists in the per-character `attacks` list — that was the silent
+// "drawn weapon cannot attack" failure (technique chosen, pose never
+// started, nothing in the log).  Fall back to scanning `attacks` by
+// dataName/animName; fpUpdateWeaponPose resolves through here too.
+static AnimationData* fpFindAttackAnim(AnimationClass* animation, const std::string& name)
+{
+    if (!animation || name.empty() || !animation->myAnimList) return nullptr;
+    lektor<AnimationData*>& attacks = animation->myAnimList->attacks;
+    for (auto it = attacks.begin(); it != attacks.end(); ++it)
+    {
+        AnimationData* a = *it;
+        if (a && (a->dataName == name || a->animName == name)) return a;
+    }
+    return nullptr;
+}
+
+static AnimationData* fpResolveAnimData(AnimationClass* animation, const std::string& name)
+{
+    if (!animation || name.empty()) return nullptr;
+    AnimationData* clip = animation->getAnimationData(name);
+    if (clip) return clip;
+    return fpFindAttackAnim(animation, name);
+}
+
 static bool fpStartPose(Character* character, AnimationClass* animation,
                         const CombatTechniqueData* technique, bool guard)
 {
-    if (!animation || !technique || technique->animation.empty()
-        || !animation->getAnimationData(technique->animation))
+    if (!animation || !technique || technique->animation.empty())
         return false;
+    AnimationData* clip = animation->getAnimationData(technique->animation);
+    std::string stored = technique->animation;
+    if (!clip)
+    {
+        clip = fpFindAttackAnim(animation, technique->animation);
+        if (clip) stored = clip->dataName;
+    }
+    lektor<AnimationData*>* attacksL = animation->myAnimList ? &animation->myAnimList->attacks : nullptr;
+    if (!clip && !guard && attacksL && attacksL->size() > 0)
+    {
+        // Last resort for an out-of-combat swing: any loaded attack clip for
+        // this character beats no swing at all.  (Guard poses never fall
+        // back — a swing clip held as a "block" would read wrong.)
+        clip = *attacksL->begin();
+        if (clip) stored = clip->dataName;
+        if (clip) DebugLog("[FPV] air swing fell back to first loaded attack anim");
+    }
+    if (!clip)
+    {
+        char b[192];
+        sprintf_s(b, sizeof(b),
+            "[FPV] pose_no_anim anim=%s attacks=%u guard=%d",
+            technique->animation.c_str(), attacksL ? (unsigned)attacksL->size() : 0u, guard ? 1 : 0);
+        DebugLog(b);
+        return false;
+    }
     s_fpPoseOwner = character->getHandle();
-    s_fpPoseClip = technique->animation;
+    s_fpPoseClip = stored;
     s_fpPoseStart = GetTickCount64();
     s_fpGuardPose = guard;
     return true;
@@ -8134,7 +8203,7 @@ static void fpUpdateWeaponPose()
     }
     CombatClass* combat = character->getCombatClass();
     AnimationClass* animation = combat ? combat->animation : nullptr;
-    AnimationData* clip = animation ? animation->getAnimationData(s_fpPoseClip) : nullptr;
+    AnimationData* clip = animation ? fpResolveAnimData(animation, s_fpPoseClip) : nullptr;
     if (clip)
     {
         const float phase = s_fpGuardPose ? std::min(0.32f, elapsed / 520.0f) : elapsed / 650.0f;
@@ -8146,7 +8215,10 @@ static bool fpPlayAirSwing(Character* character)
 {
     if (!s_firstPersonActive || !character
         || character->isDead() || isProtectedAnimationState(character))
+    {
+        DebugLog("[FPV] air swing blocked (not FP / dead / protected anim)");
         return false;
+    }
     CharacterHuman* human = character->isHuman();
     // Any melee weapon, not just blades: isSword() silently rejected axes,
     // blunt weapons and polearms ("drawn weapon still cannot attack").
@@ -8157,14 +8229,21 @@ static bool fpPlayAirSwing(Character* character)
     CombatClass* combat = human->getCombatClass();
     CharStats* stats = human->getStats();
     if (!combat || !combat->animation || !stats)
+    {
+        DebugLog("[FPV] air swing no combat/anim/stats");
         return false;
+    }
 
     const float reach = stats->getCurrentWeaponLength();
-    CombatTechniqueData* technique = stats->chooseAttack(reach * 0.6f, reach, nullptr, true);
-    if (!technique) technique = stats->chooseAttack(reach, reach, nullptr, true);
+    CombatTechniqueData* technique = nullptr;
+    const float bands[3] = { 0.6f, 1.0f, 1.3f };
+    for (int bi = 0; bi < 3 && !technique; ++bi)
+        technique = stats->chooseAttack(reach * bands[bi], reach, nullptr, true);
     if (!technique)
     {
-        DebugLog("[FPV] no compatible air-swing animation");
+        char b[128];
+        sprintf_s(b, sizeof(b), "[FPV] no compatible air-swing animation reach=%.1f", reach);
+        DebugLog(b);
         return false;
     }
 
