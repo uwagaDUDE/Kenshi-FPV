@@ -893,6 +893,7 @@ static bool  s_firstPersonActive   = false;  // detached cam is in first-person 
 static bool  s_userWantsFP         = false;
 static hand s_fpDrawnOwner;
 static ULONGLONG s_fpDrawBufferPressMs = 0;  // Attack pressed during the R-draw animation (weaponInHands still null): fires the frame the weapon lands in hand
+static ULONGLONG s_fpEngageUntilMs = 0;  // Aggro window: keep combatModeActive through WASD driving shortly after we engage/hit (enemy AI drops aggro on a non-combat target)
 static volatile bool s_fpToggleRequested = false;  // P-key edge -> consumed on game thread
 static bool  s_fpSuspendedForInv   = false;  // FP paused while the inventory face-cam runs
 static float s_fpSensitivityFP     = 1.0f;   // [FirstPerson] Sensitivity (mouse-look scale)
@@ -1173,6 +1174,16 @@ static ULONGLONG     s_fpMoveBoostStartMs = 0;
 // Sustained run boost (user tune 2026-12-11): while jogging/running, the
 // eye gets another +10% forward, smoothed in/out so gait changes ease.
 static float         s_fpRunBoostSmooth   = 1.0f;
+// Absolute speed push (user 2026-12-11: "camera sinks into the body when
+// running; extending by % didn't help"): percentage boosts of a ~3-unit
+// base are <1 unit, while the leaning torso reaches several units ahead of
+// the root.  Push the eye forward by an absolute, speed-scaled amount
+// (own feet-delta tracker — currentMotion is fed/stale under MOVE_DIRECTION).
+static float         s_fpPushSpeedSmooth  = 0.0f;
+static float         s_fpRunPushSmooth    = 0.0f;
+static Ogre::Vector3 s_fpPushLastPos;
+static ULONGLONG     s_fpPushTickMs       = 0;
+static bool          s_fpPushValid        = false;
 
 // -----------------------------------------------------------------------
 // Native Controls-menu keybinds (v1.7.3) — TOGGLE + SPEED ONLY.
@@ -2960,6 +2971,7 @@ static void clearAllState()
 {
     s_fpDrawnOwner = hand();
     s_fpDrawBufferPressMs = 0;
+    s_fpEngageUntilMs     = 0;
     s_mode              = MODE_VANILLA;
     s_wHeld             = false;
     s_aHeld             = false;
@@ -4636,6 +4648,10 @@ static void enterFirstPerson()
     s_fpWasMoving       = false;
     s_fpMoveBoostStartMs = 0;
     s_fpRunBoostSmooth  = 1.0f;
+    s_fpPushSpeedSmooth = 0.0f;
+    s_fpRunPushSmooth   = 0.0f;
+    s_fpPushTickMs      = 0;
+    s_fpPushValid       = false;
     s_fpHeadSmoothValid = false;
     s_fpBoneLogged      = false;
     s_firstPersonActive = true;
@@ -5170,6 +5186,31 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
             float runTarget = runningNow ? 1.25f : 1.0f;
             s_fpRunBoostSmooth += (runTarget - s_fpRunBoostSmooth) * 0.10f;
             eye += viewFwdH * (fwdC0 * 1.15f * (s_fpRunBoostSmooth - 1.0f));
+        }
+        // Absolute speed push: own feet-delta ground speed -> forward units.
+        {
+            ULONGLONG nowP = GetTickCount64();
+            if (s_fpPushValid && nowP > s_fpPushTickMs)
+            {
+                float dtP = (float)(nowP - s_fpPushTickMs) * 0.001f;
+                if (dtP > 0.001f && dtP < 0.25f)
+                {
+                    Ogre::Vector3 dP = mvFP->pos - s_fpPushLastPos;
+                    dP.y = 0.0f;
+                    float instP = dP.length() / dtP;
+                    if (instP > 60.0f) instP = 60.0f;
+                    s_fpPushSpeedSmooth += (instP - s_fpPushSpeedSmooth) * 0.15f;
+                }
+            }
+            s_fpPushLastPos = mvFP->pos;
+            s_fpPushTickMs = nowP;
+            s_fpPushValid = true;
+            float push01 = s_fpPushSpeedSmooth / 25.0f;
+            if (push01 > 1.0f) push01 = 1.0f;
+            float pushTarget = fpMoving ? push01 * 5.0f : 0.0f;
+            s_fpRunPushSmooth += (pushTarget - s_fpRunPushSmooth) * 0.08f;
+            if (s_fpRunPushSmooth > 0.01f)
+                eye += viewFwdH * s_fpRunPushSmooth;
         }
         float fwdC = fwdC0 * 1.15f * s_fpRunBoostSmooth;
         if (fwdC < FP_EYE_MIN_FORWARD)
@@ -7740,7 +7781,15 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
         // you; combat (and its animations) resume the moment you stop driving.
         Character*   chFlip = thisptr->getCharacter();
         CombatClass* ccFlip = chFlip ? chFlip->getCombatClass() : nullptr;
-        if (ccFlip && ccFlip->combatModeActive)
+        // Aggro fix (user 2026-12-11: "enemies don't aggro, and aggro drops
+        // after a hit"): clearing combatModeActive every WASD frame reads
+        // "target not in combat" to the ENEMY AI, which then drops its
+        // engagement.  While a fight we started is live (engage window) or
+        // vanilla itself has a current target, keep the flag and restore it
+        // post-orig below; plain walk pose only returns outside the window.
+        bool keepCombat = GetTickCount64() < s_fpEngageUntilMs
+                       || (ccFlip && ccFlip->currentTarget != nullptr);
+        if (ccFlip && ccFlip->combatModeActive && !keepCombat)
             ccFlip->combatModeActive = false;
         s_charMovUpdateOrig(thisptr, time);
 
@@ -7769,6 +7818,8 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                     thisptr->movementMode      = MOVE_DIRECTION;
                     thisptr->setDirectMovement(wasdDir, wasdMoveLimit(false));
                 }
+                if (keepCombat && ccPost->currentTarget && !ccPost->combatModeActive)
+                    ccPost->combatModeActive = true;   // aggro window: enemy AI keeps its target
                 if (g_log.debugLogging && ccPost && ccPost->combatModeActive)
                 {
                     static ULONGLONG s_xpCombatLogTick = 0;
@@ -8224,6 +8275,7 @@ static hand s_fpPoseOwner;
 static std::string s_fpPoseClip;
 static ULONGLONG s_fpPoseStart = 0;
 static bool s_fpGuardPose = false;
+static ULONGLONG s_fpPoseReleaseMs = 0;   // guard released: blend-out start (smooth return instead of a pop)
 
 // Resolve an AnimationData by technique animation name.  Out of combat the
 // attack clips are not necessarily registered in allAnims (vanilla registers
@@ -8395,6 +8447,7 @@ static bool fpStartPose(Character* character, AnimationClass* animation,
     s_fpPoseClip = stored;
     s_fpPoseStart = GetTickCount64();
     s_fpGuardPose = guard;
+    s_fpPoseReleaseMs = 0;
     return true;
 }
 
@@ -8402,23 +8455,61 @@ static void fpUpdateWeaponPose()
 {
     if (s_fpPoseClip.empty()) return;
     Character* character = s_freeMoveAnchor;
-    const ULONGLONG elapsed = GetTickCount64() - s_fpPoseStart;
+    const ULONGLONG nowP = GetTickCount64();
+    const ULONGLONG elapsed = nowP - s_fpPoseStart;
+    // Smooth transitions (user 2026-12-11: "animations cut off abruptly, no
+    // smooth transitions between attacks"): blend envelope instead of the
+    // old hard 1.0 weight + hard clear at 650 ms.  Swing: fade in 120 ms,
+    // fade out over the last 300 ms of a 750 ms window (recovery gate is
+    // 650 ms, so a chained swing starts while the tail is still fading —
+    // a soft crossfade instead of a pop).  Phase capped at 0.95 so the
+    // clip never snaps back to frame 0.  Guard: fade in, hold, and on
+    // block release fade out over 180 ms instead of vanishing.
+    const ULONGLONG SWING_MS = 750;
     if (!s_firstPersonActive || !character || !(s_fpPoseOwner == character)
         || character->isInCombatMode(true, true) || isProtectedAnimationState(character)
-        || dcUiWantsCursor() || (!s_fpGuardPose && elapsed >= 650)
-        || (s_fpGuardPose && (!s_blockHeld || elapsed >= (ULONGLONG)s_blockHoldMs)))
+        || dcUiWantsCursor() || (!s_fpGuardPose && elapsed >= SWING_MS)
+        || (s_fpGuardPose && elapsed >= (ULONGLONG)s_blockHoldMs + 250))
     {
         s_fpPoseClip.clear();
+        s_fpPoseReleaseMs = 0;
         return;
+    }
+    float blend = 1.0f;
+    float phase = 0.0f;
+    if (!s_fpGuardPose)
+    {
+        float fi = (float)elapsed / 120.0f;
+        float fo = (float)(SWING_MS - elapsed) / 300.0f;
+        blend = std::min(1.0f, std::min(fi, fo));
+        if (blend < 0.0f) blend = 0.0f;
+        phase = ((float)elapsed / (float)SWING_MS) * 0.95f;
+    }
+    else
+    {
+        float fi = (float)elapsed / 120.0f;
+        blend = fi > 1.0f ? 1.0f : fi;
+        if (!s_blockHeld)
+        {
+            if (s_fpPoseReleaseMs == 0) s_fpPoseReleaseMs = nowP;
+            float rel = (float)(nowP - s_fpPoseReleaseMs) / 180.0f;
+            if (rel >= 1.0f)
+            {
+                s_fpPoseClip.clear();
+                s_fpPoseReleaseMs = 0;
+                return;
+            }
+            blend *= (1.0f - rel);
+        }
+        else
+            s_fpPoseReleaseMs = 0;
+        phase = std::min(0.32f, (float)elapsed / 520.0f);
     }
     CombatClass* combat = character->getCombatClass();
     AnimationClass* animation = combat ? combat->animation : nullptr;
     AnimationData* clip = animation ? fpResolveAnimData(animation, s_fpPoseClip) : nullptr;
     if (clip)
-    {
-        const float phase = s_fpGuardPose ? std::min(0.32f, elapsed / 520.0f) : elapsed / 650.0f;
-        animation->runAnimation_manualTiming(clip, phase, 1.0f);
-    }
+        animation->runAnimation_manualTiming(clip, phase, blend);
 }
 
 static bool fpPlayAirSwing(Character* character)
@@ -8527,6 +8618,7 @@ static void manualAttackPressTick()
                     ccFP->currentTarget = foeFP;
                     bool initOk = ccFP->initCombatMode(foeFP->getHandle(), 0, true);
                     targetedEngaged = true;
+                    s_fpEngageUntilMs = GetTickCount64() + 4000;   // aggro window (see charMovUpdate flip)
                     char b[160];
                     sprintf_s(b, sizeof(b),
                         "[FPV] targeted engage dist=%.1f reach=%.1f dot=%.2f init=%d", distFP, reachFP, dotFP, initOk ? 1 : 0);
@@ -9104,6 +9196,7 @@ static void manualAttackInject(CombatClass* cc)
         return;
     }
     if (cc->currentTarget != foe) cc->currentTarget = foe;   // startupState re-asserts it via setAttackTarget
+    s_fpEngageUntilMs = GetTickCount64() + 4000;   // aggro window: keep combatModeActive through WASD
     cc->stateTimer   = 0.0f;
     cc->nextMove     = CHOP_WEAPON;
     cc->combatState  = STARTUP_STATE;
