@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="WASDCombatPlugin.cpp">
+    <ClCompile Include="KenshiFPV.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

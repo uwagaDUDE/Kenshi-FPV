@@ -1,6 +1,8 @@
-# Direct Control for Kenshi
+# Kenshi FPV
 
 **Full WASD movement, true first- and third-person views, and hands-on manual combat for Kenshi.**
+
+Kenshi FPV is built on top of [Direct Control](https://github.com/smokefoolius/Kenshi-Direct-Control) v1.5.0 by smokefoolius, and develops its first-person mode further (draw/sheathe weapon, mouse attack/block, context interaction, compact FPV HUD). The original mod: [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3737240806) · [Nexus Mods](https://www.nexusmods.com/kenshi/mods/2017).
 
 Press `V`, move with WASD, and your character responds instantly — overriding click-to-move, combat AI pathing, and squad orders. Press `P` to drop into your character's eyes, or `Ctrl` for an over-the-shoulder action camera. And with **v1.5**, press `Z` and every swing, block, and dodge is yours — timed presses on top of Kenshi's own skill system.
 
@@ -12,19 +14,20 @@ Built for precise, hands-on control during combat, retreats, ambushes, city navi
 
 | | |
 |---|---|
-| Steam Workshop | https://steamcommunity.com/sharedfiles/filedetails/?id=3737240806 |
-| Nexus Mods | https://www.nexusmods.com/kenshi/mods/2017 |
+| Original mod (Direct Control) on Steam Workshop | https://steamcommunity.com/sharedfiles/filedetails/?id=3737240806 |
+| Original mod (Direct Control) on Nexus Mods | https://www.nexusmods.com/kenshi/mods/2017 |
+| Kenshi FPV source | https://github.com/uwagaDUDE/Kenshi-FPV |
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| `V` | Toggle Direct Control on / off |
+| `V` | Toggle Kenshi FPV on / off |
 | `W` `A` `S` `D` | Move (camera-relative) |
 | `X` | Cycle speed (Walk / Jog / Run) |
 | `G` | Hand control to the character under the cursor |
 | Double-click portrait | Switch control via a squad portrait |
-| `P` | Toggle first-person view (while Direct Control is on) |
+| `P` | Toggle first-person view (while Kenshi FPV is on) |
 | `Ctrl` | Toggle the third-person action camera |
 | `H` | Swap the third-person camera to the other shoulder |
 | `Shift`+`C` | Toggle sneak (first person or third-person camera) |
@@ -35,7 +38,7 @@ Built for precise, hands-on control during combat, retreats, ambushes, city navi
 | `Q` | Dodge — press as an attack comes in |
 | Right-click an enemy | Make them your target at any distance (in combat) |
 
-Every key can be changed in-game under **Options → Direct Control**, or in the `.ini` — see [Configuration](#configuration).
+Every key can be changed in-game under **Options → Kenshi FPV**, or in the `.ini` — see [Configuration](#configuration).
 
 > **Keys changed in v1.5:** Block is `F`, and taking control of the character under the cursor moved from `F` to `G`. Existing configs are updated automatically, once.
 
@@ -66,18 +69,16 @@ By default your character still blocks on their own while manual combat is on; t
 - **Move while you loot and trade** (optional) — turn the face-cam off to keep moving with WASD while an inventory or trade window is open. In first and third person the mouse keeps looking around; hold `Alt` to move items. Walk away from a merchant and the trade closes on its own.
 - **Inventory face-cam** (on by default) — open a character's own inventory and the camera swings to face them. Auto-disabled in combat.
 - **Get up and go** — hold WASD while sitting, lying in a bed, or operating a workstation and your character stands up and walks off.
-- **In-game settings tab** — Options → Direct Control: keys first, then settings grouped by mode (movement, manual combat, third person, first person), each with a plain description. Changes apply instantly and save on their own.
-- **Per-character control** — Direct Control follows your selected character; switch with `G` or a double-click. If your only conscious character is knocked out, Direct Control switches itself off.
+- **In-game settings tab** — Options → Kenshi FPV: keys first, then settings grouped by mode (movement, manual combat, third person, first person), each with a plain description. Changes apply instantly and save on their own.
+- **Per-character control** — Kenshi FPV follows your selected character; switch with `G` or a double-click. If your only conscious character is knocked out, Kenshi FPV switches itself off.
 
 ## Installation
 
 1. Install [RE_Kenshi](https://github.com/BFrizzleFoShizzle/RE_Kenshi/releases) (required mod loader).
-2. Copy the `WASDCombatPlugin` folder from the release zip into `Kenshi/mods/` so you have
-   `Kenshi/mods/WASDCombatPlugin/WASDCombatPlugin.dll` — keep the included `materials` folder (it carries the first-person head-hiding shader).
+2. Copy the `KenshiFPV` folder from the release zip into `Kenshi/mods/` so you have
+   `Kenshi/mods/KenshiFPV/KenshiFPV.dll` — keep the included `materials` folder (it carries the first-person head-hiding shader).
 3. Launch the game. RE_Kenshi loads the plugin automatically.
-4. **Enable only one copy.** If you have both the Workshop item and a manual install, untick one — the mod refuses to load twice and says so in `RE_Kenshi_log.txt`.
-
-Or subscribe on the Steam Workshop and skip the manual copy.
+4. **Enable only one copy.** If you have both the original Direct Control Workshop item and this manual install, untick one — the mod refuses to load twice and says so in `RE_Kenshi_log.txt`.
 
 ### Requirements
 
@@ -86,7 +87,7 @@ Or subscribe on the Steam Workshop and skip the manual copy.
 
 ## Configuration
 
-Everything is easiest to change in-game under **Options → Direct Control**. For hand-editing, `WASDCombatPlugin.ini` lives in the mod folder:
+Everything is easiest to change in-game under **Options → Kenshi FPV**. For hand-editing, `KenshiFPV.ini` lives in the mod folder:
 
 - **`[Keybinds]`** — rebind any key. Valid names: letters (`W`), digits (`5`), `F1`..`F24`, `SPACE`, `TAB`, `SHIFT`, `CONTROL`, arrow keys, `NUMPAD0`..`9`, or `OEM_1`..`8` for international layouts. Sneak is always `Shift` + the SneakToggle key. Leave `KeyLayout = 2` alone — it stops the one-time v1.5 key update from running again.
 - **`[Settings]`** — highlights:
@@ -111,7 +112,7 @@ Everything is easiest to change in-game under **Options → Direct Control**. Fo
 - Manual combat uses the game's own techniques, skill rolls, and XP. Nothing is added to your character's numbers except the timed-dodge bonus (`DodgeSkillBonus`) and the game's own block-mode bonus while you hold Block.
 - The mod ships a copy of the character shader (`materials/deferred/character.hlsl`) with a small addition for first-person head hiding; it behaves identically to vanilla outside first person. Another mod replacing the same file may conflict — whichever loads last wins, and the plugin falls back to a legacy head shrink.
 - **Character Highlight** also replaces that shader: install the separate *Character Highlight Compatibility Patch*, enable it, and put it **last** in your load order.
-- Direct Control drives one character at a time — the selected one. Other squad members follow their normal orders.
+- Kenshi FPV drives one character at a time — the selected one. Other squad members follow their normal orders.
 - With manual combat off you cannot attack while actively moving — stop, and the AI fights on its own.
 - During knockdown, stagger, or get-up animations the character cannot be moved; movement resumes when the animation completes.
 - Downed or crippled characters can still be moved using the game's crawl / limp system.
@@ -136,13 +137,13 @@ Everything is easiest to change in-game under **Options → Direct Control**. Fo
 - First person: knocked down, ragdolled, or getting up, you see your own body instead of through it.
 - Moving with an inventory open keeps mouse-look in first and third person.
 - Crossing map areas no longer stops your character, drops your speed, or detaches the first- or third-person camera.
-- Direct Control switches off if your only conscious character is knocked out.
+- Kenshi FPV switches off if your only conscious character is knocked out.
 - Sneak works in the third-person camera too.
 
 **Fixed**
 - The world map arrow pointed the wrong way in first person.
 - A queued heal job could keep your character walking after you let go of the keys.
-- `F2` (and keys sharing a slot with a Direct Control key) stopped working while Direct Control was on.
+- `F2` (and keys sharing a slot with a Kenshi FPV key) stopped working while Kenshi FPV was on.
 - The 180-degree spin some characters did when stopping.
 - Quick-loading mid-fight could freeze on the loading screen.
 - Two copies of the mod loaded at once scrambled the first-person view — the mod now refuses to load twice.
@@ -181,9 +182,9 @@ See the Nexus Mods changelog for the full history.
 
 The plugin is a single C++ source file built as an x64 DLL against the RE_Kenshi plugin API.
 
-1. Open `WASDCombatPlugin.sln` in Visual Studio (Desktop development with C++ workload).
+1. Open `KenshiFPV.sln` in Visual Studio (Desktop development with C++ workload).
 2. The project expects [KenshiLib](https://github.com/KenshiReclaimer/KenshiLib/) headers and libraries — either set the `KENSHILIB_DIR` environment variable, or place the [KenshiLib example dependencies](https://github.com/BFrizzleFoShizzle/KenshiLib_Examples_deps) (KenshiLib, Ogre, MyGUI, Boost 1.60) in a sibling `KenshiLib_Examples_deps` folder as referenced by the `.vcxproj`.
-3. Build **Release | x64**. Put the output `WASDCombatPlugin.dll` in `Kenshi/mods/WASDCombatPlugin/` alongside the `.ini`, `.mod`, `RE_Kenshi.json`, and the `materials` folder.
+3. Build **Release | x64**. Put the output `KenshiFPV.dll` in `Kenshi/mods/KenshiFPV/` alongside the `.ini`, `.mod`, `RE_Kenshi.json`, and the `materials` folder.
 
 ## License
 
@@ -191,4 +192,4 @@ The plugin is a single C++ source file built as an x64 DLL against the RE_Kenshi
 
 ---
 
-*Developed as "WASDCombatPlugin" using the RE_Kenshi SDK.*
+*Kenshi FPV is a derivative work based on Direct Control v1.5.0 by smokefoolius (GPL-3.0), built using the RE_Kenshi SDK. Original source: https://github.com/smokefoolius/Kenshi-Direct-Control*

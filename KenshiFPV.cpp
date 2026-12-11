@@ -479,7 +479,7 @@ static void setMode(ControlMode next)
     if (next == prev) return;
     s_mode = next;
     char buf[128];
-    sprintf_s(buf, sizeof(buf), "[WASDCombat] MODE: %s -> %s", modeName(prev), modeName(next));
+    sprintf_s(buf, sizeof(buf), "[KenshiFPV] MODE: %s -> %s", modeName(prev), modeName(next));
     DebugLog(buf);
 }
 
@@ -487,7 +487,7 @@ static void setMode(ControlMode next)
 // Keybind configuration (v1.6) — user-configurable, international-keyboard
 // friendly.  Bindings are ROLE-based: the poll thread reads the virtual-key
 // code assigned to each role from s_bindVk and acts on the role, never on a
-// hardcoded key.  Loaded from WASDCombatPlugin.ini (next to the plugin DLL)
+// hardcoded key.  Loaded from KenshiFPV.ini (next to the plugin DLL)
 // at startup; a commented default file is created if missing; any invalid
 // entry falls back to its default.  Nothing downstream of the s_*Held flags
 // is touched — movement, hold, point-click, camera, combat, and XP logic
@@ -1279,7 +1279,7 @@ static void getConfigPath(char* out, size_t cap)
         if (slash) { *(slash + 1) = '\0'; }
         else       { out[0] = '\0'; }
     }
-    strcat_s(out, cap, "WASDCombatPlugin.ini");
+    strcat_s(out, cap, "KenshiFPV.ini");
 }
 
 static void writeDefaultConfig(const char* path)
@@ -1308,7 +1308,7 @@ static void writeDefaultConfig(const char* path)
         "SwapShoulder    = H\r\n"
         "; Manual combat: hold to guard, tap as a hit lands for a perfect block.\r\n"
         "Block           = F\r\n"
-        "; Press to dodge an incoming attack while Direct Control is on.\r\n"
+        "; Press to dodge an incoming attack while Kenshi FPV is on.\r\n"
         "Dodge           = Q\r\n"
         "; Manual attack (toggle): your character stops attacking on its own;\r\n"
         "; every swing is the Attack key.  A \"Manual Attack\" label shows while on.\r\n"
@@ -1383,7 +1383,7 @@ static void writeDefaultConfig(const char* path)
         "OtsNearClip      = 0.15\r\n"
         "\r\n"
         "[FirstPerson]\r\n"
-        "; First-person view (press P while Direct Control is on).\r\n"
+        "; First-person view (press P while Kenshi FPV is on).\r\n"
         "Sensitivity      = 1.0\r\n"
         "; Field of view in degrees (50-110).\r\n"
         "FOV              = 75\r\n"
@@ -1574,7 +1574,7 @@ static void loadKeybinds()
         writeDefaultConfig(path);
         char cbuf[MAX_PATH + 64];
         sprintf_s(cbuf, sizeof(cbuf),
-            "[WASDCombat] dc_keybinds_default_config_created path=%s", path);
+            "[KenshiFPV] dc_keybinds_default_config_created path=%s", path);
         DebugLog(cbuf);
     }
 
@@ -1588,7 +1588,7 @@ static void loadKeybinds()
         {
             char ibuf[128];
             sprintf_s(ibuf, sizeof(ibuf),
-                "[WASDCombat] dc_keybind_invalid name=%s fallback=%s",
+                "[KenshiFPV] dc_keybind_invalid name=%s fallback=%s",
                 buf, KR_DEFAULT[r]);
             DebugLog(ibuf);
             strcpy_s(buf, sizeof(buf), KR_DEFAULT[r]);
@@ -1617,7 +1617,7 @@ static void loadKeybinds()
             s_bindVk[KR_BLOCK]  = 'F'; s_uiBindVk[KR_BLOCK]  = 'F'; strcpy_s(s_bindCfgStr[KR_BLOCK],  sizeof(s_bindCfgStr[KR_BLOCK]),  "F");
             WritePrivateProfileStringA("Keybinds", "SelectControl", "G", path);
             WritePrivateProfileStringA("Keybinds", "Block",         "F", path);
-            DebugLog("[WASDCombat] dc_keybinds_migrated_v15 select=G block=F");
+            DebugLog("[KenshiFPV] dc_keybinds_migrated_v15 select=G block=F");
         }
         WritePrivateProfileStringA("Keybinds", "KeyLayout", "2", path);
     }
@@ -1628,7 +1628,7 @@ static void loadKeybinds()
             {
                 char dbuf[128];
                 sprintf_s(dbuf, sizeof(dbuf),
-                    "[WASDCombat] dc_keybind_duplicate %s and %s share key 0x%02X",
+                    "[KenshiFPV] dc_keybind_duplicate %s and %s share key 0x%02X",
                     KR_INI_KEY[i], KR_INI_KEY[j], s_bindVk[i]);
                 DebugLog(dbuf);
             }
@@ -1766,7 +1766,7 @@ static void loadKeybinds()
 
     char lbuf[420];
     sprintf_s(lbuf, sizeof(lbuf),
-        "[WASDCombat] dc_keybinds_loaded toggle=%s(0x%02X) forward=%s(0x%02X)"
+        "[KenshiFPV] dc_keybinds_loaded toggle=%s(0x%02X) forward=%s(0x%02X)"
         " back=%s(0x%02X) left=%s(0x%02X) right=%s(0x%02X) speed=%s(0x%02X)"
         " select=%s(0x%02X) inventoryFaceCam=%d",
         s_bindCfgStr[KR_TOGGLE],  s_bindVk[KR_TOGGLE],
@@ -1781,7 +1781,7 @@ static void loadKeybinds()
 
     char fpbuf[240];
     sprintf_s(fpbuf, sizeof(fpbuf),
-        "[WASDCombat] dc_firstperson_cfg key=%s(0x%02X) fov=%.0f sens=%.2f"
+        "[KenshiFPV] dc_firstperson_cfg key=%s(0x%02X) fov=%.0f sens=%.2f"
         " neckLimitDeg=%.0f hideHead=%d hideHair=%d sneak=SHIFT+%s(0x%02X)"
         " enemyClearR=%.1f",
         s_bindCfgStr[KR_FP], s_bindVk[KR_FP], s_fpFovDegFP, s_fpSensitivityFP,
@@ -1793,7 +1793,7 @@ static void loadKeybinds()
 }
 
 // =======================================================================
-//  NATIVE SETTINGS TAB — a "Direct Control" page inside the game's own
+//  NATIVE SETTINGS TAB — a "Kenshi FPV" page inside the game's own
 //  options window (v1.5).  Blueprint: KEP's ConfigManager.  The tab is a
 //  MyGUI TabItem inserted into OptionsWindow::tabs; its content is a
 //  DatapanelGUI built by the game's own factory (ForgottenGUI::
@@ -2108,7 +2108,7 @@ static void dcOnDefaultsPressed(MyGUI::Widget* /*sender*/)
             DataPanelLine* ln = s_dcOptPanel->getLine(r.label, s_dcOptCat);
             if (ln) ln->refresh();   // pull the reset value into the widget
         }
-    DebugLog("[WASDCombat] dc_opt_reset_to_defaults");
+    DebugLog("[KenshiFPV] dc_opt_reset_to_defaults");
 }
 
 // Change-watch: runs every mainLoop frame.  Reads only our statics — never
@@ -2175,7 +2175,7 @@ static void dcOptionsWatch()
         WritePrivateProfileStringA(r.section, r.key, val, path);
 
         char obuf[160];
-        sprintf_s(obuf, sizeof(obuf), "[WASDCombat] dc_opt_changed %s.%s=%s",
+        sprintf_s(obuf, sizeof(obuf), "[KenshiFPV] dc_opt_changed %s.%s=%s",
                   r.section, r.key, val);
         VerbLog(obuf);
     }
@@ -2201,7 +2201,7 @@ static void dcOptionsWatch()
 
         char bbuf[160];
         sprintf_s(bbuf, sizeof(bbuf),
-                  "[WASDCombat] dc_opt_bind_changed %s=%s (0x%02X)",
+                  "[KenshiFPV] dc_opt_bind_changed %s=%s (0x%02X)",
                   KR_INI_KEY[role], name, vk);
         DebugLog(bbuf);
 
@@ -2213,7 +2213,7 @@ static void dcOptionsWatch()
             {
                 char wbuf[128];
                 sprintf_s(wbuf, sizeof(wbuf),
-                          "[WASDCombat] dc_opt_bind_duplicate %s and %s share 0x%02X",
+                          "[KenshiFPV] dc_opt_bind_duplicate %s and %s share 0x%02X",
                           KR_INI_KEY[role], KR_INI_KEY[j], vk);
                 DebugLog(wbuf);
             }
@@ -2228,7 +2228,7 @@ static void dcInjectSettingsTab(OptionsWindow* self)
 {
     if (!gui || !self->tabs)
         return;
-    if (self->tabs->findItemWith(MyGUI::UString("Direct Control")) != NULL)
+    if (self->tabs->findItemWith(MyGUI::UString("Kenshi FPV")) != NULL)
         return;   // already present (re-entry guard)
 
     size_t tabCount = self->tabs->getItemCount();
@@ -2250,16 +2250,16 @@ static void dcInjectSettingsTab(OptionsWindow* self)
     // Index 5 = right after Controls, before Mods (KEP's slot choice).
     size_t index = (tabCount < 5) ? tabCount : 5;
     MyGUI::TabItem* tab =
-        self->tabs->insertItemAt(index, MyGUI::UString("Direct Control"));
+        self->tabs->insertItemAt(index, MyGUI::UString("Kenshi FPV"));
     if (!tab)
     {
-        DebugLog("[WASDCombat] dc_opt_tab_insert_failed");
+        DebugLog("[KenshiFPV] dc_opt_tab_insert_failed");
         return;
     }
     DatapanelGUI* panel = gui->createDatapanel("dc_options", tab, true);
     if (!panel)
     {
-        DebugLog("[WASDCombat] dc_opt_panel_create_failed");
+        DebugLog("[KenshiFPV] dc_opt_panel_create_failed");
         return;
     }
     panel->changeCategory(cat);
@@ -2269,7 +2269,7 @@ static void dcInjectSettingsTab(OptionsWindow* self)
 
     // ---- KEYBINDS (first section — no leading addSpace, it renders as a
     // large empty gap; Controls-rows field finding 2026-06) ----
-    panel->setLineText("DIRECT CONTROL KEYS", "DIRECT CONTROL KEYS", cat, false,
+    panel->setLineText("KENSHI FPV KEYS", "KENSHI FPV KEYS", cat, false,
                        MyGUI::Align(MyGUI::Align::Left));
     // Native press-a-key rows (moved here from the Controls tab per user req
     // 2026-09-02).  The game's capture flow (clickButton -> OptionsWindow::
@@ -2278,7 +2278,7 @@ static void dcInjectSettingsTab(OptionsWindow* self)
     // — editing it here rebinds the exact command the vanilla Controls tab
     // uses, so the two rows stay in sync for free (SPEEDSYNC-TWEAK).
     panel->addCustomLine(new DataPanelLine_KeyConfig(
-        "dc_toggle",        "Direct Control on / off", cat));
+        "dc_toggle",        "Kenshi FPV on / off", cat));
     panel->addCustomLine(new DataPanelLine_KeyConfig(
         "cycle_run_speed",  "Cycle walk / jog / run", cat));
     built += 2;
@@ -2382,7 +2382,7 @@ static void dcInjectSettingsTab(OptionsWindow* self)
 
     char tbuf[128];
     sprintf_s(tbuf, sizeof(tbuf),
-              "[WASDCombat] dc_opt_tab_injected idx=%u cat=0x%X rows=%d",
+              "[KenshiFPV] dc_opt_tab_injected idx=%u cat=0x%X rows=%d",
               (unsigned)index, (unsigned)cat, built);
     DebugLog(tbuf);
 }
@@ -2401,13 +2401,13 @@ static void handleTogglePress()
         s_userWantsDC = false;
         s_userWantsFP = false;   // FP requires DC; leaving DC clears the FP intent too
         setMode(MODE_VANILLA);
-        DebugLog("[WASDCombat] dc_user_intent_off_manual");
+        DebugLog("[KenshiFPV] dc_user_intent_off_manual");
     }
     else
     {
         s_userWantsDC = true;
         setMode(MODE_FREE_MOVE);
-        DebugLog("[WASDCombat] dc_user_intent_on");
+        DebugLog("[KenshiFPV] dc_user_intent_on");
     }
 }
 
@@ -2459,8 +2459,8 @@ static void handleSneakPress()
 static void handleOtsShoulderPress()
 {
     s_otsShoulderSign = -s_otsShoulderSign;
-    DebugLog(s_otsShoulderSign > 0.0f ? "[WASDCombat] dc_ots_shoulder_right"
-                                      : "[WASDCombat] dc_ots_shoulder_left");
+    DebugLog(s_otsShoulderSign > 0.0f ? "[KenshiFPV] dc_ots_shoulder_right"
+                                      : "[KenshiFPV] dc_ots_shoulder_left");
 }
 
 static void onPress(int role)
@@ -2809,7 +2809,7 @@ static bool            s_cameraLockTurretSuspend   = false;  // suspended during
 static bool            s_menuSuspendActive         = false;  // suspended while ou->isPaused() (escape/options/save/load menus)
 
 // -----------------------------------------------------------------------
-// Hybrid post-WASD hold (v1.5) — Direct Control is a hybrid play style:
+// Hybrid post-WASD hold (v1.5) — Kenshi FPV is a hybrid play style:
 // vanilla point-click movement and orders work normally in V-mode; WASD
 // overrides them while pressed; after WASD release the character HOLDS
 // where WASD left them until the player gives a new point-click, presses
@@ -3174,7 +3174,7 @@ static float wasdMoveLimit(bool turning)
             s_spdLogTick = t;
             char b[160];
             sprintf_s(b, sizeof(b),
-                "[WASDCombat] wasd_speed maxRun=%.1f chained=%d mult=%.2f limit=%.1f",
+                "[KenshiFPV] wasd_speed maxRun=%.1f chained=%d mult=%.2f limit=%.1f",
                 st ? st->getMaxRunSpeed() : -1.0f,
                 s_freeMoveAnchor->isChainedMode() ? 1 : 0,
                 s_settingWasdSpeedMult, legit * turnBoost);
@@ -3248,7 +3248,7 @@ static bool isCommittedAction(Character* ch)
     if (!ch) return false;
 
 #define _LOG_COMMITTED(reason) \
-    if (g_log.debugVerbose) DebugLog("[WASDCombat] committed_action_true reason=" reason)
+    if (g_log.debugVerbose) DebugLog("[KenshiFPV] committed_action_true reason=" reason)
 
     ProneState prone = ch->getProneState();
     if (prone == PS_KO)
@@ -3292,7 +3292,7 @@ static bool isCommittedAction(Character* ch)
     // Gated (v1.4.1): this fired UNCONDITIONALLY every frame in idle DC mode —
     // ~70 lines/sec of RE_Kenshi_log.txt bloat in every player session.
     if (g_log.debugLogging && g_log.verboseCommittedActionLogs)
-        DebugLog("[WASDCombat] committed_action_false");
+        DebugLog("[KenshiFPV] committed_action_false");
     return false;
 }
 
@@ -3444,8 +3444,8 @@ static bool stableIndoors(CharMovement* mv)
     {
         s_indoorEffective = raw;
         s_indoorPendingMs = 0;
-        DebugLog(raw ? "[WASDCombat] dc_downed_zone_now_indoors"
-                     : "[WASDCombat] dc_downed_zone_now_outdoors");
+        DebugLog(raw ? "[KenshiFPV] dc_downed_zone_now_indoors"
+                     : "[KenshiFPV] dc_downed_zone_now_outdoors");
     }
     return s_indoorEffective;
 }
@@ -3504,7 +3504,7 @@ static void applyDownedMovement(bool bW, bool bA, bool bS, bool bD)
         Ogre::Vector3 dmoved = posNow - s_crawlSamplePos;
         char buf[192];
         sprintf_s(buf, sizeof(buf),
-            "[WASDCombat] dc_crawl_actual moved=(%.2f,%.2f,%.2f) want=(%.2f,%.2f,%.2f)",
+            "[KenshiFPV] dc_crawl_actual moved=(%.2f,%.2f,%.2f) want=(%.2f,%.2f,%.2f)",
             dmoved.x, dmoved.y, dmoved.z, dir.x, dir.y, dir.z);
         DebugLog(buf);
         s_crawlSampleMs  = nowDI;
@@ -3543,7 +3543,7 @@ static void applyDownedMovement(bool bW, bool bA, bool bS, bool bD)
     {
         char buf[224];
         sprintf_s(buf, sizeof(buf),
-            "[WASDCombat] dc_crawl_issue keys=%d%d%d%d dir=(%.2f,%.2f,%.2f) pos=(%.1f,%.1f,%.1f) dest=(%.1f,%.1f,%.1f)",
+            "[KenshiFPV] dc_crawl_issue keys=%d%d%d%d dir=(%.2f,%.2f,%.2f) pos=(%.1f,%.1f,%.1f) dest=(%.1f,%.1f,%.1f)",
             bW?1:0, bA?1:0, bS?1:0, bD?1:0, dir.x, dir.y, dir.z,
             posNow.x, posNow.y, posNow.z, dest.x, dest.y, dest.z);
         DebugLog(buf);
@@ -3625,7 +3625,7 @@ static void fpEnsureDInput()
     if (SUCCEEDED(s_diMouse->Acquire()))
     {
         s_diReady = true;
-        VerbLog("[WASDCombat] dc_fp_dinput_acquired");
+        VerbLog("[KenshiFPV] dc_fp_dinput_acquired");
     }
 }
 
@@ -3745,7 +3745,7 @@ static void otsRestoreNames()
     if (!s_namesHidden) return;
     if (gui) gui->showNames(s_savedShowNames);
     s_namesHidden = false;
-    DebugLog("[WASDCombat] dc_names_restored");
+    DebugLog("[KenshiFPV] dc_names_restored");
 }
 
 // exitOTS — re-attach the camera to the rig and re-track the anchor.
@@ -3762,7 +3762,7 @@ static void exitOTS(bool restoreCamera)
     otsRestoreNames();
     s_fpNode = nullptr;
     s_invFaceRetrackUntilMs = GetTickCount64() + 4000;  // arm follow watchdog
-    DebugLog("[WASDCombat] dc_cam_exited");
+    DebugLog("[KenshiFPV] dc_cam_exited");
 }
 
 // enterOTS — detach the Ogre camera onto our own root node so we can aim it
@@ -3789,7 +3789,7 @@ static void enterOTS()
     s_fpSavedNearClip  = oc->getNearClipDistance();
     {   // DIAG (build 70): vanilla depth planes vs ours - far/near ratio = depth precision
         char cb[160];
-        sprintf_s(cb, sizeof(cb), "[WASDCombat] dc_cam_planes vanilla_near=%.3f far=%.1f ours_near=%.3f fov=%.0f",
+        sprintf_s(cb, sizeof(cb), "[KenshiFPV] dc_cam_planes vanilla_near=%.3f far=%.1f ours_near=%.3f fov=%.0f",
                   s_fpSavedNearClip, oc->getFarClipDistance(), s_fpNearClipFP, s_fpFovDegFP);
         VerbLog(cb);
     }
@@ -3807,10 +3807,10 @@ static void enterOTS()
         s_savedShowNames = options ? options->showNames : true;
         gui->showNames(false);
         s_namesHidden = true;
-        DebugLog("[WASDCombat] dc_names_hidden");
+        DebugLog("[KenshiFPV] dc_names_hidden");
     }
     s_fpActive = true;
-    DebugLog("[WASDCombat] dc_cam_entered");
+    DebugLog("[KenshiFPV] dc_cam_entered");
 }
 
 // Own-inventory = at least one inventory window open (LIVE count, never stale)
@@ -3896,8 +3896,8 @@ static void fpSetHeadBoneHidden(bool hide)
         }
     }
     s_fpHeadBoneHidden = hide && any;
-    DebugLog(hide ? "[WASDCombat] dc_fp_head_hidden"
-                  : "[WASDCombat] dc_fp_head_restored");
+    DebugLog(hide ? "[KenshiFPV] dc_fp_head_hidden"
+                  : "[KenshiFPV] dc_fp_head_restored");
 }
 
 // (THE MALE HEAD REMNANT — final verdict after the full 2026-08-23→27 hunt:
@@ -3978,7 +3978,7 @@ static void fpSetBeardHidden(bool hide, bool logInventory)
         {
             char invB[192];
             sprintf_s(invB, sizeof(invB),
-                "[WASDCombat] dc_fp_charnode_ent mesh=%s vis=%d beard=%d",
+                "[KenshiFPV] dc_fp_charnode_ent mesh=%s vis=%d beard=%d",
                 mnB.c_str(), moB->getVisible() ? 1 : 0, isBeardB ? 1 : 0);
             VerbLog(invB);
         }
@@ -4002,7 +4002,7 @@ static void fpSetBeardHidden(bool hide, bool logInventory)
                 s_fpHwLogTick = nowHw;
                 char bBuf[160];
                 sprintf_s(bBuf, sizeof(bBuf),
-                    "[WASDCombat] dc_fp_headwear_hidden mesh=%s", mnB.c_str());
+                    "[KenshiFPV] dc_fp_headwear_hidden mesh=%s", mnB.c_str());
                 VerbLog(bBuf);
             }
         }
@@ -4014,7 +4014,7 @@ static void fpSetBeardHidden(bool hide, bool logInventory)
                     moB->setVisible(true);
                     char bBuf[160];
                     sprintf_s(bBuf, sizeof(bBuf),
-                        "[WASDCombat] dc_fp_beard_restored mesh=%s", mnB.c_str());
+                        "[KenshiFPV] dc_fp_beard_restored mesh=%s", mnB.c_str());
                     DebugLog(bBuf);
                     break;
                 }
@@ -4022,7 +4022,7 @@ static void fpSetBeardHidden(bool hide, bool logInventory)
     }
     if (!hide) s_fpHiddenBeardCount = 0;
     if (logInventory && othersB == 0)
-        VerbLog("[WASDCombat] dc_fp_charnode_ent_none");
+        VerbLog("[KenshiFPV] dc_fp_charnode_ent_none");
 }
 
 
@@ -4070,7 +4070,7 @@ static void fpSetHeadMask(bool apply)
                 const Ogre::GpuProgramParameters* cR = fpR.getPointer();
                 *const_cast<float*>(cR->getFloatPointer(dR->physicalIndex)) = 0.0f;
             }
-            VerbLog("[WASDCombat] dc_fp_headpixel_restored");
+            VerbLog("[KenshiFPV] dc_fp_headpixel_restored");
         }
         // Build 72: body cull modes back to what they were.
         if (s_fpBodyCullCount > 0)
@@ -4088,7 +4088,7 @@ static void fpSetHeadMask(bool apply)
                 psC->setManualCullingMode(s_fpBodyManualSaved[si]);
             }
             s_fpBodyCullCount = 0;
-            DebugLog("[WASDCombat] dc_fp_body_solid_inside restored");
+            DebugLog("[KenshiFPV] dc_fp_body_solid_inside restored");
         }
         return;
     }
@@ -4110,7 +4110,7 @@ static void fpSetHeadMask(bool apply)
             psM->setCullingMode(Ogre::CULL_NONE);
             psM->setManualCullingMode(Ogre::MANUAL_CULL_NONE);
             s_fpBodyCullCount = (int)si + 1;
-            if (si == 0) DebugLog("[WASDCombat] dc_fp_body_solid_inside applied");
+            if (si == 0) DebugLog("[KenshiFPV] dc_fp_body_solid_inside applied");
         }
         // (b) head-pixel hide via the shader-override uniform (the real fix).
         if (s_fpHeadPixelHide && psM->hasFragmentProgram())
@@ -4129,7 +4129,7 @@ static void fpSetHeadMask(bool apply)
                     s_fpHeadPixelApplied = true;
                     char pbuf[96];
                     sprintf_s(pbuf, sizeof(pbuf),
-                        "[WASDCombat] dc_fp_headpixel_applied sub=%u", (unsigned)si);
+                        "[KenshiFPV] dc_fp_headpixel_applied sub=%u", (unsigned)si);
                     VerbLog(pbuf);
                 }
                 else if (!s_fpHeadPixelApplied)
@@ -4141,7 +4141,7 @@ static void fpSetHeadMask(bool apply)
                     s_fpHeadPixelApplied = true;
                     char pbuf2[96];
                     sprintf_s(pbuf2, sizeof(pbuf2),
-                        "[WASDCombat] dc_fp_headpixel_adopted sub=%u", (unsigned)si);
+                        "[KenshiFPV] dc_fp_headpixel_adopted sub=%u", (unsigned)si);
                     VerbLog(pbuf2);
                 }
             }
@@ -4153,7 +4153,7 @@ static void fpSetHeadMask(bool apply)
                 if (nowHp - s_hpMissTick >= 10000)
                 {
                     s_hpMissTick = nowHp;
-                    DebugLog("[WASDCombat] dc_fp_headpixel_uniform_missing");
+                    DebugLog("[KenshiFPV] dc_fp_headpixel_uniform_missing");
                 }
             }
         }
@@ -4171,7 +4171,7 @@ static void fpSetHeadMask(bool apply)
         if (!s_fpPixelFallbackOn)
         {
             s_fpPixelFallbackOn = true;
-            DebugLog("[WASDCombat] dc_fp_headpixel_fallback_shrink");
+            DebugLog("[KenshiFPV] dc_fp_headpixel_fallback_shrink");
         }
         fpSetHeadBoneHidden(true);
     }
@@ -4211,7 +4211,7 @@ static Ogre::Vector3 dcBodyRoot(Character* ch)
                         s_carryLogTick = nowC;
                         char cb[192];
                         sprintf_s(cb, sizeof(cb),
-                            "[WASDCombat] dc_cam_carried_root bone=%s body=(%.1f,%.1f,%.1f) pos=(%.1f,%.1f,%.1f)",
+                            "[KenshiFPV] dc_cam_carried_root bone=%s body=(%.1f,%.1f,%.1f) pos=(%.1f,%.1f,%.1f)",
                             BONES[i], b.x, b.y, b.z, pos.x, pos.y, pos.z);
                         DebugLog(cb);
                     }
@@ -4295,7 +4295,7 @@ static bool fpGetHeadWorld(Ogre::Vector3& out)
                 s_fpBoneLogged = true;
                 char bbuf[256];
                 sprintf_s(bbuf, sizeof(bbuf),
-                    "[WASDCombat] dc_fp_truebone bone=%s world=(%.1f,%.1f,%.1f)"
+                    "[KenshiFPV] dc_fp_truebone bone=%s world=(%.1f,%.1f,%.1f)"
                     " root=(%.1f,%.1f,%.1f)",
                     used, head.x, head.y, head.z, root.x, root.y, root.z);
                 VerbLog(bbuf);
@@ -4322,7 +4322,7 @@ static bool fpGetHeadWorld(Ogre::Vector3& out)
         s_fpBoneLogged = true;
         char bbuf[256];
         sprintf_s(bbuf, sizeof(bbuf),
-            "[WASDCombat] dc_fp_headbone_tracking bone=%s plausible=%d"
+            "[KenshiFPV] dc_fp_headbone_tracking bone=%s plausible=%d"
             " boneModel=(%.1f,%.1f,%.1f) mountYaw=%.2f world=(%.1f,%.1f,%.1f)",
             used, (int)plausible,
             boneModel.x, boneModel.y, boneModel.z,
@@ -4411,7 +4411,7 @@ static void exitFirstPerson(bool restoreCamera)
         options->grassRange   = s_fpSavedGrassRange;
         options->foliageRange = s_fpSavedFoliageRange;
         s_fpOptRangeSaved     = false;
-        DebugLog("[WASDCombat] dc_fp_grass_range_restored");
+        DebugLog("[KenshiFPV] dc_fp_grass_range_restored");
     }
     fpSetHeadBoneHidden(false);
     fpSetBeardHidden(false, false);
@@ -4423,7 +4423,7 @@ static void exitFirstPerson(bool restoreCamera)
         if (s_freeMoveAnchor)
         {
             AppearanceBase* ap = s_freeMoveAnchor->getAppearance();
-            if (ap) { ap->shaveHead(false); VerbLog("[WASDCombat] dc_fp_hair_restored"); }
+            if (ap) { ap->shaveHead(false); VerbLog("[KenshiFPV] dc_fp_hair_restored"); }
         }
     }
     if (restoreCamera && ou && ou->player)
@@ -4432,7 +4432,7 @@ static void exitFirstPerson(bool restoreCamera)
         if (s_freeMoveAnchor)
             ou->player->startTrackCharacter(s_freeMoveAnchor);
     }
-    DebugLog("[WASDCombat] dc_fp_exited");
+    DebugLog("[KenshiFPV] dc_fp_exited");
 }
 
 // enterFirstPerson — detach the camera onto our root node and open the view at
@@ -4471,7 +4471,7 @@ static void enterFirstPerson()
     s_fpSavedNearClip  = oc->getNearClipDistance();
     {   // DIAG (build 70): vanilla depth planes vs ours - far/near ratio = depth precision
         char cb[160];
-        sprintf_s(cb, sizeof(cb), "[WASDCombat] dc_cam_planes vanilla_near=%.3f far=%.1f ours_near=%.3f fov=%.0f",
+        sprintf_s(cb, sizeof(cb), "[KenshiFPV] dc_cam_planes vanilla_near=%.3f far=%.1f ours_near=%.3f fov=%.0f",
                   s_fpSavedNearClip, oc->getFarClipDistance(), s_fpNearClipFP, s_fpFovDegFP);
         VerbLog(cb);
     }
@@ -4498,7 +4498,7 @@ static void enterFirstPerson()
     if (s_fpHideHair)
     {
         AppearanceBase* ap = s_freeMoveAnchor->getAppearance();
-        if (ap) { ap->shaveHead(true); s_fpHairHidden = true; VerbLog("[WASDCombat] dc_fp_hair_hidden"); }
+        if (ap) { ap->shaveHead(true); s_fpHairHidden = true; VerbLog("[KenshiFPV] dc_fp_hair_hidden"); }
     }
     // Grass/foliage draw-range boost: Kenshi builds grass to a range tuned for the
     // high top-down camera, so at ground level grass only exists in a short ring
@@ -4512,7 +4512,7 @@ static void enterFirstPerson()
         s_fpOptRangeSaved     = true;
         options->grassRange   *= s_fpGrassRangeMult;
         options->foliageRange *= s_fpGrassRangeMult;
-        DebugLog("[WASDCombat] dc_fp_grass_range_boosted");
+        DebugLog("[KenshiFPV] dc_fp_grass_range_boosted");
     }
     s_fpLeanFwd         = 0.0f;
     s_fpMoveLeanSmooth  = 0.0f;
@@ -4540,7 +4540,7 @@ static void enterFirstPerson()
     // decisive A/B — the clip acting alone on a full-size, unshrunk head.
     if (s_fpHideHead || s_fpHeadPixelHide)
         fpSetHeadMask(true);
-    DebugLog("[WASDCombat] dc_fp_entered stable-arm-clip");
+    DebugLog("[KenshiFPV] dc_fp_entered stable-arm-clip");
 }
 
 // fpDriveFrame — the per-frame first-person drive, called from cameraUpdate_hook
@@ -4861,7 +4861,7 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
             static ULONGLONG t = 0; ULONGLONG n = GetTickCount64();
             if (n - t >= 500) { t = n; char b[112];
                 sprintf_s(b, sizeof(b),
-                    "[WASDCombat] dc_fp_stair climb=%.2f scale=%.2f lift=%.2f",
+                    "[KenshiFPV] dc_fp_stair climb=%.2f scale=%.2f lift=%.2f",
                     s_fpClimbSpeedSmooth, ascentScale, stairLift);
                 DebugLog(b); }
         }
@@ -5182,10 +5182,10 @@ static void manualAttackHudUpdate()
                 s_manualHud->setTextColour(MyGUI::Colour::White);
                 s_manualHud->setNeedMouseFocus(false);
                 s_manualHud->setVisible(false);
-                DebugLog("[WASDCombat] manual_attack_hud_created");
+                DebugLog("[KenshiFPV] manual_attack_hud_created");
             }
         }
-        catch (...) { s_manualHud = nullptr; DebugLog("[WASDCombat] manual_attack_hud_create_failed"); }
+        catch (...) { s_manualHud = nullptr; DebugLog("[KenshiFPV] manual_attack_hud_create_failed"); }
     }
     if (!s_manualHud) return;
     if (want)
@@ -5235,7 +5235,7 @@ static Character* focusDisplayTarget()
     if (found != s_barsFoeLogged)
     {
         s_barsFoeLogged = found;
-        VerbLog(found ? "[WASDCombat] bars_auto_foe set" : "[WASDCombat] bars_auto_foe none");
+        VerbLog(found ? "[KenshiFPV] bars_auto_foe set" : "[KenshiFPV] bars_auto_foe none");
     }
     return found;
 }
@@ -5299,10 +5299,10 @@ static bool focusGlowTexCreate()
         }
         tex->unlock();
         s_glowTexOk = true;
-        DebugLog("[WASDCombat] glow_tex_created");
+        DebugLog("[KenshiFPV] glow_tex_created");
         return true;
     }
-    catch (...) { DebugLog("[WASDCombat] glow_tex_create_failed"); return false; }
+    catch (...) { DebugLog("[KenshiFPV] glow_tex_create_failed"); return false; }
 }
 static MyGUI::ImageBox* focusGlowBox(const char* name)
 {
@@ -5336,7 +5336,7 @@ static bool focusHealthBarsCreate()
             sprintf_s(nb, sizeof(nb), "dc_hb_bg_%d", i); sprintf_s(nf, sizeof(nf), "dc_hb_fill_%d", i);
             s_hbBg[i]   = g->createWidget<MyGUI::Widget>("WhiteSkin", 0, 0, HB_W, HB_H, MyGUI::Align::Default, "Top", nb);
             s_hbFill[i] = g->createWidget<MyGUI::Widget>("WhiteSkin", 0, 0, HB_W, HB_H, MyGUI::Align::Default, "Top", nf);
-            if (!s_hbBg[i] || !s_hbFill[i]) { DebugLog("[WASDCombat] aim_health_bars_create_failed"); return false; }
+            if (!s_hbBg[i] || !s_hbFill[i]) { DebugLog("[KenshiFPV] aim_health_bars_create_failed"); return false; }
             s_hbBg[i]->setColour(MyGUI::Colour(0.05f, 0.05f, 0.05f)); s_hbBg[i]->setAlpha(0.6f);
             s_hbBg[i]->setNeedMouseFocus(false); s_hbBg[i]->setVisible(false);
             s_hbFill[i]->setColour(FILL[i]); s_hbFill[i]->setAlpha(0.95f);
@@ -5344,7 +5344,7 @@ static bool focusHealthBarsCreate()
             char nl[32]; sprintf_s(nl, sizeof(nl), "dc_hb_label_%d", i);
             s_hbLabel[i] = g->createWidget<MyGUI::TextBox>("Kenshi_TextboxStandardText_Small", 0, 0, HB_LW, HB_LH,
                                                              MyGUI::Align::Default, "Top", nl);
-            if (!s_hbLabel[i]) { DebugLog("[WASDCombat] aim_health_bars_create_failed"); return false; }
+            if (!s_hbLabel[i]) { DebugLog("[KenshiFPV] aim_health_bars_create_failed"); return false; }
             s_hbLabel[i]->setCaption(LABEL[i]);
             s_hbLabel[i]->setTextAlign(MyGUI::Align::Right | MyGUI::Align::VCenter);
             s_hbLabel[i]->setTextColour(MyGUI::Colour(0.85f, 0.85f, 0.85f));
@@ -5353,10 +5353,10 @@ static bool focusHealthBarsCreate()
             try { s_hbLabel[i]->setFontHeight(9); } catch (...) {}
             s_hbLabel[i]->setNeedMouseFocus(false); s_hbLabel[i]->setVisible(false);
         }
-        DebugLog("[WASDCombat] aim_health_bars_created");
+        DebugLog("[KenshiFPV] aim_health_bars_created");
         return true;
     }
-    catch (...) { DebugLog("[WASDCombat] aim_health_bars_create_failed"); return false; }
+    catch (...) { DebugLog("[KenshiFPV] aim_health_bars_create_failed"); return false; }
 }
 // 0..1 fill levels for blood / head / chest / stomach (negative health = empty).
 static void focusHealthLevels(Character* t, float out[HB_COUNT])
@@ -5386,7 +5386,7 @@ static void focusHealthLevels(Character* t, float out[HB_COUNT])
     {
         s_hbNamesLogged = true;
         char b[256];
-        sprintf_s(b, sizeof(b), "[WASDCombat] aim_health_parts names=%s", names.c_str());
+        sprintf_s(b, sizeof(b), "[KenshiFPV] aim_health_parts names=%s", names.c_str());
         VerbLog(b);
     }
     for (int i = 0; i < HB_COUNT; ++i) { if (out[i] < 0.0f) out[i] = 0.0f; if (out[i] > 1.0f) out[i] = 1.0f; }
@@ -5408,10 +5408,10 @@ static bool focusNameTagCreate()
         s_nameTag->setTextShadowColour(MyGUI::Colour::Black);
         s_nameTag->setNeedMouseFocus(false);
         s_nameTag->setVisible(false);
-        DebugLog("[WASDCombat] aim_name_tag_created");
+        DebugLog("[KenshiFPV] aim_name_tag_created");
         return true;
     }
-    catch (...) { s_nameTag = nullptr; DebugLog("[WASDCombat] aim_name_tag_create_failed"); return false; }
+    catch (...) { s_nameTag = nullptr; DebugLog("[KenshiFPV] aim_name_tag_create_failed"); return false; }
 }
 static bool focusGlintCreate()
 {
@@ -5423,11 +5423,11 @@ static bool focusGlintCreate()
         {
             char nm[32]; sprintf_s(nm, sizeof(nm), "dc_glint_%d", i);
             s_glintBox[i] = focusGlowBox(nm);
-            if (!s_glintBox[i]) { for (int j = 0; j < i; ++j) { s_glintBox[j]->setVisible(false); } DebugLog("[WASDCombat] glint_create_failed"); return false; }
+            if (!s_glintBox[i]) { for (int j = 0; j < i; ++j) { s_glintBox[j]->setVisible(false); } DebugLog("[KenshiFPV] glint_create_failed"); return false; }
         }
     }
-    catch (...) { DebugLog("[WASDCombat] glint_create_failed"); return false; }
-    DebugLog("[WASDCombat] glint_created");
+    catch (...) { DebugLog("[KenshiFPV] glint_create_failed"); return false; }
+    DebugLog("[KenshiFPV] glint_created");
     return true;
 }
 
@@ -5570,7 +5570,7 @@ static void glintImpact(Character* who)
                 CombatTechniqueData* at = ac ? ac->currentTechnique : nullptr;
                 if (at) for (int k = 0; k < 0x16; ++k) if (at->skillTypes[k]) skills |= (1u << k);
             }
-            sprintf_s(b, sizeof(b), "[WASDCombat] glint_impact ms=%llu chop_ms=%llu followup=%d tier=%d power=%.0f cat=%d skills=0x%X",
+            sprintf_s(b, sizeof(b), "[KenshiFPV] glint_impact ms=%llu chop_ms=%llu followup=%d tier=%d power=%.0f cat=%d skills=0x%X",
                       now - s_glint[i].startMs, s_glint[i].chopMs ? now - s_glint[i].chopMs : 0ULL, first ? 0 : 1,
                       s_glint[i].tier, pw, cat, skills);
             VerbLog(b);
@@ -5769,10 +5769,10 @@ static void dcUpdateCrosshair(bool want)
                 cx - T / 2, cy - L / 2, T, L, MyGUI::Align::Center, "Top", "dc_crosshair_v");
             if (s_xhH) { s_xhH->setColour(MyGUI::Colour::White); s_xhH->setNeedMouseFocus(false); s_xhH->setVisible(false); }
             if (s_xhV) { s_xhV->setColour(MyGUI::Colour::White); s_xhV->setNeedMouseFocus(false); s_xhV->setVisible(false); }
-            DebugLog("[WASDCombat] dc_crosshair_created");
+            DebugLog("[KenshiFPV] dc_crosshair_created");
         }
         catch (...) { s_xhH = nullptr; s_xhV = nullptr;
-            DebugLog("[WASDCombat] dc_crosshair_create_failed"); }
+            DebugLog("[KenshiFPV] dc_crosshair_create_failed"); }
     }
     bool have = (s_xhH && s_xhV);
     if (!have) return;   // no crosshair → leave the normal cursor alone
@@ -5868,12 +5868,12 @@ static void enterOtsCam()
         s_otsSavedNearClip  = oc->getNearClipDistance();
         {
             char cb[128];
-            sprintf_s(cb, sizeof(cb), "[WASDCombat] dc_cam_planes_ots vanilla_near=%.3f far=%.1f", s_otsSavedNearClip, oc->getFarClipDistance());
+            sprintf_s(cb, sizeof(cb), "[KenshiFPV] dc_cam_planes_ots vanilla_near=%.3f far=%.1f", s_otsSavedNearClip, oc->getFarClipDistance());
             VerbLog(cb);
         }
         s_otsCamLocalsSaved = true;
     }
-    else DebugLog("[WASDCombat] dc_otscam_reentry_keeping_saved_locals");
+    else DebugLog("[KenshiFPV] dc_otscam_reentry_keeping_saved_locals");
     oc->setAutoTracking(false);
     oc->setFOVy(Ogre::Radian(Ogre::Degree(s_otsFovDeg)));
     oc->detachFromParent();
@@ -5895,7 +5895,7 @@ static void enterOtsCam()
     s_otsRootSmValid     = false;   // orbit root re-seeds on the first drive frame
     s_otsRootBlendFrames = 0;
     s_otsCamActive = true;
-    DebugLog("[WASDCombat] dc_otscam_entered");
+    DebugLog("[KenshiFPV] dc_otscam_entered");
 }
 
 // exitOtsCam — re-attach the camera to the rig and restore saved locals.
@@ -5960,7 +5960,7 @@ static void exitOtsCam(bool restoreCamera)
     }
     s_otsNode = nullptr;
     s_otsCamLocalsSaved = false;
-    DebugLog("[WASDCombat] dc_otscam_exited");
+    DebugLog("[KenshiFPV] dc_otscam_exited");
 }
 
 // otsHeightScale — per-character height compensation for the OTS pivot.  The
@@ -6185,7 +6185,7 @@ static void dcDriveFloorReveal()
             {
                 char fbuf[80];
                 sprintf_s(fbuf, sizeof(fbuf),
-                    "[WASDCombat] dc_fp_floor_sync floor=%d", anchorFloor);
+                    "[KenshiFPV] dc_fp_floor_sync floor=%d", anchorFloor);
                 DebugLog(fbuf);
             }
         }
@@ -6234,7 +6234,7 @@ static void dcDriveFloorReveal()
                 s_lastGate = gate;
                 char gb[160];
                 sprintf_s(gb, sizeof(gb),
-                    "[WASDCombat] dc_fp_cutaway_gate building=%d hasInterior=%d loadedInt=%d indoors=%d floors=%d",
+                    "[KenshiFPV] dc_fp_cutaway_gate building=%d hasInterior=%d loadedInt=%d indoors=%d floors=%d",
                     bIn ? 1 : 0, hasInt ? 1 : 0, insideL ? 1 : 0, mvIn->isIndoors() ? 1 : 0,
                     bIn ? bIn->getNumFloors() : 0);
                 VerbLog(gb);
@@ -6493,7 +6493,7 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
         if (ou && ou->player && s_freeMoveAnchor)
             ou->player->startTrackCharacter(s_freeMoveAnchor);
         otsRestoreNames();   // scene is stable again — safe to re-show names
-        DebugLog("[WASDCombat] dc_cam_restored_after_load");
+        DebugLog("[KenshiFPV] dc_cam_restored_after_load");
         return;
     }
 
@@ -6613,7 +6613,7 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
                         Ogre::Quaternion(Ogre::Radian(thisptr->yaw),   Ogre::Vector3::UNIT_Y) *
                         Ogre::Quaternion(Ogre::Radian(thisptr->pitch), Ogre::Vector3::UNIT_X);
                     thisptr->manuallySetOrientationAndZoom(qRt, thisptr->altitude);
-                    DebugLog("[WASDCombat] dc_cam_follow_woken");
+                    DebugLog("[KenshiFPV] dc_cam_follow_woken");
                 }
             }
             s_ifwCamX = cnRt.x; s_ifwCamY = cnRt.y; s_ifwCamZ = cnRt.z;
@@ -6747,7 +6747,7 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
             {
                 s_mapDiagMs = nowM;
                 char mb[96];
-                sprintf_s(mb, sizeof(mb), "[WASDCombat] dc_map_fp_facing_calls=%ld", InterlockedExchange(&s_mapFacingCalls, 0));
+                sprintf_s(mb, sizeof(mb), "[KenshiFPV] dc_map_fp_facing_calls=%ld", InterlockedExchange(&s_mapFacingCalls, 0));
                 VerbLog(mb);
             }
         }
@@ -6855,11 +6855,11 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
                 s_otsSavedYaw   = s_fpYaw;
                 s_otsSavedPitch = s_fpPitch;
                 s_otsSavedDist  = s_otsDistCur;
-                DebugLog("[WASDCombat] dc_cam_inventory_face");
+                DebugLog("[KenshiFPV] dc_cam_inventory_face");
             }
             else
             {
-                DebugLog("[WASDCombat] dc_cam_inventory_face_retargeted");
+                DebugLog("[KenshiFPV] dc_cam_inventory_face_retargeted");
             }
             s_otsInvFaceActive = true;
             s_otsInvFaceChar   = invTarget;
@@ -6887,7 +6887,7 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
             s_fpYaw      = s_otsSavedYaw;
             s_fpPitch    = s_otsSavedPitch;
             s_otsDistCur = s_otsSavedDist;
-            DebugLog("[WASDCombat] dc_cam_inventory_face_restored");
+            DebugLog("[KenshiFPV] dc_cam_inventory_face_restored");
         }
     }
 
@@ -7108,7 +7108,7 @@ static void dcSnapCancelOrder(Character* ch)
             Ogre::Vector3 m = ch->movement->currentMotion; m.y = 0.0f;
             float dot = (f.squaredLength() > 1e-6f && m.squaredLength() > 1e-6f) ? f.normalisedCopy().dotProduct(m.normalisedCopy()) : 2.0f;
             char sb[96];
-            sprintf_s(sb, sizeof(sb), "[WASDCombat] snap_order facing_vs_motion=%.2f", dot);   // DIAG: -1 = moving opposite to facing
+            sprintf_s(sb, sizeof(sb), "[KenshiFPV] snap_order facing_vs_motion=%.2f", dot);   // DIAG: -1 = moving opposite to facing
             VerbLog(sb);
         }
         ch->playerMoveOrderDefault(nullptr, nullptr, dest);
@@ -7158,7 +7158,7 @@ static void applySlaveMovement(bool bW, bool bA, bool bS, bool bD)
     {
         char buf[160];
         sprintf_s(buf, sizeof(buf),
-            "[WASDCombat] dc_slave_wasd_order dir=(%.2f,%.2f) dest=(%.1f,%.1f,%.1f)",
+            "[KenshiFPV] dc_slave_wasd_order dir=(%.2f,%.2f) dest=(%.1f,%.1f,%.1f)",
             dir.x, dir.z, dest.x, dest.y, dest.z);
         DebugLog(buf);
     }
@@ -7211,7 +7211,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
     {
         if (s_dcShutdownInProgress && !s_hookBlockLoggedCharMov) {
             s_hookBlockLoggedCharMov = true;
-            DebugLog("[WASDCombat] dc_hooks_blocked_during_loadgame hook=charMovUpdate"); }
+            DebugLog("[KenshiFPV] dc_hooks_blocked_during_loadgame hook=charMovUpdate"); }
         s_charMovUpdateOrig(thisptr, time);
         return;
     }
@@ -7304,7 +7304,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                     if (s_freeMoveAnchor && !moveOrderMayBark(s_freeMoveAnchor))
                     {
                         s_freeMoveAnchor->playerMoveOrderDefault(nullptr, nullptr, thisptr->pos);
-                        VerbLog("[WASDCombat] wasd_release_preorig_anchor_snap");
+                        VerbLog("[KenshiFPV] wasd_release_preorig_anchor_snap");
                     }
                     (void)velPre;
                 }
@@ -7333,7 +7333,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                 if (!s_idleHoldEngaged)
                 {
                     s_idleHoldEngaged = true;
-                    VerbLog("[WASDCombat] dc_wasd_hold_engaged");
+                    VerbLog("[KenshiFPV] dc_wasd_hold_engaged");
                 }
                 s_charMovUpdateOrig(thisptr, time);
                 thisptr->pos.x         = s_holdPos.x;
@@ -7345,7 +7345,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
             {
                 s_idleHoldEngaged = false;
                 if (g_log.debugLogging)
-                    VerbLog("[WASDCombat] dc_wasd_hold_released");
+                    VerbLog("[KenshiFPV] dc_wasd_hold_released");
             }
         }
         s_charMovUpdateOrig(thisptr, time);
@@ -7364,7 +7364,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
         if (!s_medicalJobSuppressedThisHold)
         {
             s_medicalJobSuppressedThisHold = true;
-            VerbLog("[WASDCombat] medical_job_blocks_wasd");
+            VerbLog("[KenshiFPV] medical_job_blocks_wasd");
         }
         s_charMovUpdateOrig(thisptr, time);
         return;
@@ -7392,9 +7392,9 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
             static ULONGLONG s_crippledChMovTick = 0;
             ULONGLONG nowCC = GetTickCount64();
             if (nowCC - s_crippledChMovTick >= 2000) { s_crippledChMovTick = nowCC;
-                VerbLog("[WASDCombat] dc_crippled_state_detected");
-                VerbLog("[WASDCombat] dc_crippled_can_move=true");
-                VerbLog("[WASDCombat] dc_crippled_using_downed_movement_path"); }
+                VerbLog("[KenshiFPV] dc_crippled_state_detected");
+                VerbLog("[KenshiFPV] dc_crippled_can_move=true");
+                VerbLog("[KenshiFPV] dc_crippled_using_downed_movement_path"); }
 
             // Same combat-steering conflict as standing WASD (v1.7.5):
             // lingering combat mode after a fight computes its own
@@ -7419,7 +7419,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                 if (nowDS - s_downedSteerLogTick >= 1000)
                 {
                     s_downedSteerLogTick = nowDS;
-                    DebugLog("[WASDCombat] dc_downed_combat_steering_overridden");
+                    DebugLog("[KenshiFPV] dc_downed_combat_steering_overridden");
                 }
             }
             return;
@@ -7469,14 +7469,14 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                 Ogre::Vector3 dest = thisptr->pos + wasdDir * 50.0f;   // ~5m ahead (≈10u/m)
                 chSeat->playerMoveOrderDefault(nullptr, nullptr, dest);
                 s_lastFurnitureExitMs = nowF;
-                DebugLog("[WASDCombat] dc_furniture_exit_move_order");
+                DebugLog("[KenshiFPV] dc_furniture_exit_move_order");
             }
             s_wasdMovementApplied = false;   // not injecting this frame; let the get-up run
             s_prevWasdDir         = wasdDir;
             static ULONGLONG s_seatGetupTick = 0;
             ULONGLONG nowSG = GetTickCount64();
             if (nowSG - s_seatGetupTick >= 1000) { s_seatGetupTick = nowSG;
-                DebugLog("[WASDCombat] dc_wasd_getup_from_furniture"); }
+                DebugLog("[KenshiFPV] dc_wasd_getup_from_furniture"); }
             s_charMovUpdateOrig(thisptr, time);
             return;
         }
@@ -7498,7 +7498,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
         static ULONGLONG s_clipBufTick = 0;
         ULONGLONG nowSB = GetTickCount64();
         if (nowSB - s_clipBufTick >= 1000) { s_clipBufTick = nowSB;
-            VerbLog("[WASDCombat] dc_wasd_buffered_combat_clip"); }
+            VerbLog("[KenshiFPV] dc_wasd_buffered_combat_clip"); }
         s_charMovUpdateOrig(thisptr, time);
         return;
     }
@@ -7514,7 +7514,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
         { ULONGLONG t = GetTickCount64();
           if (t - s_movInjLogTick >= 1000) { s_movInjLogTick = t;
               if (g_log.debugVerbose)
-                  DebugLog("[WASDCombat] movement_injection_allowed"); } }
+                  DebugLog("[KenshiFPV] movement_injection_allowed"); } }
         thisptr->halt();
         thisptr->animationOverride = false;
         thisptr->movementMode      = MOVE_DIRECTION;
@@ -7603,7 +7603,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                     static ULONGLONG s_xpCombatLogTick = 0;
                     ULONGLONG _tcx = GetTickCount64();
                     if (_tcx - s_xpCombatLogTick >= 1000) { s_xpCombatLogTick = _tcx;
-                        DebugLog("[WASDCombat] dc_xp_vanilla_combat_allowed skill=Combat"); }
+                        DebugLog("[KenshiFPV] dc_xp_vanilla_combat_allowed skill=Combat"); }
                 }
             }
         }
@@ -7631,7 +7631,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                 if (nowAF - s_aiFeedLogTick >= 1000) { s_aiFeedLogTick = nowAF;
                     char fbuf[96];
                     sprintf_s(fbuf, sizeof(fbuf),
-                        "[WASDCombat] dc_ai_motion_feed spd=%.1f", s_aiPubSpd);
+                        "[KenshiFPV] dc_ai_motion_feed spd=%.1f", s_aiPubSpd);
                     DebugLog(fbuf); }
             }
         }
@@ -7651,7 +7651,7 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
                 thisptr->currentMotion = Ogre::Vector3::ZERO;
                 s_prevWasdDir          = Ogre::Vector3::ZERO;
                 s_wasdMovementApplied  = false;
-                VerbLog("[WASDCombat] wasd_release_race_preorig_zeroed");
+                VerbLog("[KenshiFPV] wasd_release_race_preorig_zeroed");
             }
         }
         s_charMovUpdateOrig(thisptr, time);
@@ -7693,22 +7693,22 @@ static void manualBlockOrder(bool on)
             s_blockOrderChar    = s_freeMoveAnchor;
         }
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] block_hold vanilla_order=%s", prev ? "already_on" : "applied");
+        sprintf_s(b, sizeof(b), "[KenshiFPV] block_hold vanilla_order=%s", prev ? "already_on" : "applied");
         VerbLog(b);
     }
     else
     {
-        if (!s_blockOrderApplied) { VerbLog("[WASDCombat] block_release"); return; }
+        if (!s_blockOrderApplied) { VerbLog("[KenshiFPV] block_release"); return; }
         // Only touch the pointer while the world is live and it is still the
         // anchor (or the just-switched-from anchor on a live selection change).
         if (!s_dcShutdownInProgress && !s_loadGuardActive && s_blockOrderChar)
         {
             s_blockOrderChar->setStandingOrder(MessageForB::M_SET_ORDER_DEFENSIVE_COMBAT, false);
             manualBlockSyncPanel(s_blockOrderChar, false);
-            VerbLog("[WASDCombat] block_release vanilla_order=restored");
+            VerbLog("[KenshiFPV] block_release vanilla_order=restored");
         }
         else
-            VerbLog("[WASDCombat] block_release vanilla_order=dropped(load)");
+            VerbLog("[KenshiFPV] block_release vanilla_order=dropped(load)");
         s_blockOrderApplied = false;
         s_blockOrderChar    = nullptr;
     }
@@ -7733,10 +7733,10 @@ static void manualDodgeResolvePlayFn()
         && verifyPatchSiteBytes(fn + 0x58, ISDODGE_CMP, 4, "dodge technique-play (+0x58)"))
     {
         s_dodgePlayFn = (DcTechPlayFn)fn;
-        VerbLog("[WASDCombat] dodge_play_fn verified");
+        VerbLog("[KenshiFPV] dodge_play_fn verified");
     }
     else
-        ErrorLog("WASDCombatPlugin: dodge technique-play function not verified on this exe - manual dodge animation disabled");
+        ErrorLog("KenshiFPV: dodge technique-play function not verified on this exe - manual dodge animation disabled");
 }
 
 // Build the mod-owned dodge copies from the vanilla pool (one shot, guarded like
@@ -7757,10 +7757,10 @@ static void manualDodgeBuildCopies()
         if (mbi.State != MEM_COMMIT || (mbi.Protect & PAGE_NOACCESS) || (mbi.Protect & PAGE_GUARD)) return false;
         return ((uintptr_t)a + n) <= ((uintptr_t)mbi.BaseAddress + mbi.RegionSize);
     };
-    if (!readable(pCount, 4) || !readable(pArr, 8)) { DebugLog("[WASDCombat] dodge_copies_unreadable"); return; }
+    if (!readable(pCount, 4) || !readable(pArr, 8)) { DebugLog("[KenshiFPV] dodge_copies_unreadable"); return; }
     int cnt = *pCount;
     CombatTechniqueData* const* arr = *pArr;
-    if (cnt <= 0 || cnt > 400 || !readable(arr, (size_t)cnt * 8)) { DebugLog("[WASDCombat] dodge_copies_insane"); return; }
+    if (cnt <= 0 || cnt > 400 || !readable(arr, (size_t)cnt * 8)) { DebugLog("[KenshiFPV] dodge_copies_insane"); return; }
     const size_t objBytes = 0x100;   // > sizeof on 1.0.65 (impactPoints lektor ends ~0xC8)
     for (int i = 0; i < cnt; ++i)
     {
@@ -7778,13 +7778,13 @@ static void manualDodgeBuildCopies()
         {
             DcDodgeCopy& d = s_dcDodge[s_dcDodgeCount++];
             d.tech = c; d.stumbleOnly = t->stumbleDodge; d.weight = t->chanceMult > 0.0f ? t->chanceMult : 1.0f;
-            sprintf_s(b, sizeof(b), "[WASDCombat] dodge_copy[%d] anim=%s stumbleOnly=%d weight=%.2f", s_dcDodgeCount - 1,
+            sprintf_s(b, sizeof(b), "[KenshiFPV] dodge_copy[%d] anim=%s stumbleOnly=%d weight=%.2f", s_dcDodgeCount - 1,
                       c->animation.c_str(), d.stumbleOnly ? 1 : 0, d.weight);
         }
         else
         {
             s_dcBlock[s_dcBlockCount++] = c;
-            sprintf_s(b, sizeof(b), "[WASDCombat] block_copy[%d] anim=%s dir0=%d", s_dcBlockCount - 1,
+            sprintf_s(b, sizeof(b), "[KenshiFPV] block_copy[%d] anim=%s dir0=%d", s_dcBlockCount - 1,
                       c->animation.c_str(), c->numImpactPoints() > 0 ? (int)c->impactPoint(0)->direction : -1);
         }
         VerbLog(b);
@@ -7842,13 +7842,13 @@ static void manualStaggerTick()
         if (!s_attackActive && s_attackCommitUntilMs != 0) { s_attackCommitUntilMs = 0; ++dropped; }
         if (!s_dodgeActiveTech && s_dodgeCommitUntilMs != 0) { s_dodgeCommitUntilMs = 0; ++dropped; }
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] stagger_start pending_dropped=%d", dropped);
+        sprintf_s(b, sizeof(b), "[KenshiFPV] stagger_start pending_dropped=%d", dropped);
         VerbLog(b);
     }
     else if (!stag && s_staggerStartMs != 0)
     {
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] stagger_end ms=%llu", now - s_staggerStartMs);
+        sprintf_s(b, sizeof(b), "[KenshiFPV] stagger_end ms=%llu", now - s_staggerStartMs);
         VerbLog(b);
         s_staggerStartMs = 0;
     }
@@ -7878,7 +7878,7 @@ static void manualDodgePressTick()
     if (why)
     {
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] dodge_press_ignored reason=%s", why);
+        sprintf_s(b, sizeof(b), "[KenshiFPV] dodge_press_ignored reason=%s", why);
         VerbLog(b);
         return;
     }
@@ -7886,7 +7886,7 @@ static void manualDodgePressTick()
     s_dodgeCooldownUntilMs = now + (ULONGLONG)s_dodgeCooldownMs;   // a wasted press costs the cooldown too
     s_dodgeAcceptedPressMs = press;
     char b[96];
-    sprintf_s(b, sizeof(b), "[WASDCombat] dodge_commit window=%.0f moving=%d",
+    sprintf_s(b, sizeof(b), "[KenshiFPV] dodge_commit window=%.0f moving=%d",
               s_dodgeWindowMs, (s_wHeld || s_aHeld || s_sHeld || s_dHeld) ? 1 : 0);
     VerbLog(b);
 }
@@ -7903,13 +7903,13 @@ static void manualAttackTick()
         if (s_mode == MODE_FREE_MOVE && s_freeMoveAnchor && !s_loadGuardActive)
         {
             s_manualAttackOn = !s_manualAttackOn;
-            DebugLog(s_manualAttackOn ? "[WASDCombat] manual_attack_on" : "[WASDCombat] manual_attack_off");
+            DebugLog(s_manualAttackOn ? "[KenshiFPV] manual_attack_on" : "[KenshiFPV] manual_attack_off");
         }
     }
     if (s_manualAttackOn && (s_mode != MODE_FREE_MOVE || !s_freeMoveAnchor))
     {
         s_manualAttackOn = false;
-        DebugLog("[WASDCombat] manual_attack_off (dc_off)");
+        DebugLog("[KenshiFPV] manual_attack_off (dc_off)");
     }
 }
 
@@ -7949,7 +7949,7 @@ static bool attackInit_hook(void* state)
         {
             s_manualSuppressLogMs = nowD;
             char db[96];
-            sprintf_s(db, sizeof(db), "[WASDCombat] manual_ai_attack_denied from_state=%d pending=%d dodging=%d",
+            sprintf_s(db, sizeof(db), "[KenshiFPV] manual_ai_attack_denied from_state=%d pending=%d dodging=%d",
                       s_anchorPrevState, manualAttackCommitLive() ? 1 : 0, s_dodgeActiveTech ? 1 : 0);
             VerbLog(db);
         }
@@ -7980,7 +7980,7 @@ static void setCombatState_hook(CombatClass* cc, swordStateEnum state)
     if (state == CHOP_WEAPON && cc && s_manualAttackOn && !s_attackActive && s_mode == MODE_FREE_MOVE
         && !s_dcShutdownInProgress && !s_loadGuardActive && cc->me == s_freeMoveAnchor)
     {
-        VerbLog("[WASDCombat] manual_ai_attack_state_denied");
+        VerbLog("[KenshiFPV] manual_ai_attack_state_denied");
         state = WAIT_MENACINGLY;
     }
     s_setCombatStateOrig(cc, state);
@@ -8019,7 +8019,7 @@ static CombatTechniqueData* chooseBlock_hook(CharStats* st, CutDirection dir, fl
             if (nowC - s_manualBlockDeniedLogMs >= 1000)
             {
                 s_manualBlockDeniedLogMs = nowC;
-                VerbLog("[WASDCombat] manual_ai_block_denied");
+                VerbLog("[KenshiFPV] manual_ai_block_denied");
             }
             return nullptr;
         }
@@ -8148,14 +8148,14 @@ static void manualAttackPressTick()
     if (why)
     {
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] attack_press_ignored reason=%s", why);
+        sprintf_s(b, sizeof(b), "[KenshiFPV] attack_press_ignored reason=%s", why);
         VerbLog(b);
         return;
     }
     s_attackCommitUntilMs   = press + (ULONGLONG)s_attackWindowMs;
     s_attackAcceptedPressMs = press;
     char b[96];
-    sprintf_s(b, sizeof(b), "[WASDCombat] attack_commit window=%.0f moving=%d",
+    sprintf_s(b, sizeof(b), "[KenshiFPV] attack_commit window=%.0f moving=%d",
               s_attackWindowMs, (s_wHeld || s_aHeld || s_sHeld || s_dHeld) ? 1 : 0);
     VerbLog(b);
 }
@@ -8224,9 +8224,9 @@ static void manualBlockTick()
                        || (s_blockReleaseMs != 0 && pressT >= s_blockReleaseMs
                            && (pressT - s_blockReleaseMs) <= (ULONGLONG)s_inputRepeatGuardMs));
         if (!s_manualAttackOn)
-            VerbLog("[WASDCombat] block_press_ignored reason=manual_off");  // G is a manual-combat control (user 2026-09-29)
+            VerbLog("[KenshiFPV] block_press_ignored reason=manual_off");  // G is a manual-combat control (user 2026-09-29)
         else if (s_staggerStartMs != 0)
-            VerbLog("[WASDCombat] block_press_ignored reason=staggered");   // dropped, never buffered
+            VerbLog("[KenshiFPV] block_press_ignored reason=staggered");   // dropped, never buffered
         else if (nowT < s_perfectRewardUntilMs)
         {
             // Perfect-block reward: a FRESH block (new hold budget + new perfect
@@ -8234,16 +8234,16 @@ static void manualBlockTick()
             s_blockAcceptedPressMs = pressT;
             s_blockHoldStartMs     = pressT;
             s_perfectRewardUntilMs = 0;
-            VerbLog("[WASDCombat] block_press_reward");
+            VerbLog("[KenshiFPV] block_press_reward");
         }
         else if (resume)
         {
             s_blockAcceptedPressMs = pressT;
             s_blockInjectedPressMs = pressT;    // keep the pose of the first press
-            VerbLog("[WASDCombat] block_press_resumed");
+            VerbLog("[KenshiFPV] block_press_resumed");
         }
         else if (nowT < s_blockCooldownUntilMs)
-            VerbLog("[WASDCombat] block_press_ignored reason=cooldown");
+            VerbLog("[KenshiFPV] block_press_ignored reason=cooldown");
         else
         {
             s_blockAcceptedPressMs = pressT;
@@ -8421,7 +8421,7 @@ static void manualAimTick()
     ULONGLONG now = GetTickCount64();
     if (!want)
     {
-        if (s_lockTarget) { s_lockTarget = nullptr; s_aimLogged = nullptr; VerbLog("[WASDCombat] aim_focus off"); }
+        if (s_lockTarget) { s_lockTarget = nullptr; s_aimLogged = nullptr; VerbLog("[KenshiFPV] aim_focus off"); }
         s_aimClicked = false;
         return;
     }
@@ -8441,7 +8441,7 @@ static void manualAimTick()
             if (cpick)
             {
                 s_lockTarget = cpick; s_aimClicked = true;
-                VerbLog("[WASDCombat] aim_focus click");
+                VerbLog("[KenshiFPV] aim_focus click");
             }
         }
     }
@@ -8475,7 +8475,7 @@ static void manualAimTick()
     if (s_lockTarget != s_aimLogged)
     {
         s_aimLogged = s_lockTarget;
-        DebugLog(s_lockTarget ? "[WASDCombat] aim_focus set" : "[WASDCombat] aim_focus none");
+        DebugLog(s_lockTarget ? "[KenshiFPV] aim_focus set" : "[KenshiFPV] aim_focus none");
     }
     if (!s_lockTarget) return;
     CombatClass* cc = s_freeMoveAnchor->getCombatClass();
@@ -8512,14 +8512,14 @@ static void manualBlockInject(CombatClass* cc)
     Character* foe = glintIncomingAttacker();          // build 61: whoever is swinging at us (any direction)
     bool fromSwing = foe != nullptr;
     if (!foe) foe = manualAttackFindFoe(cc, me);       // else the aimed / current / biggest-threat enemy
-    if (!foe || !foe->getStats()) { VerbLog("[WASDCombat] block_inject_no_target"); return; }
+    if (!foe || !foe->getStats()) { VerbLog("[KenshiFPV] block_inject_no_target"); return; }
     // Exactly like the dodge: OUR copies, never the chooser (the chooser needs
     // the exact incoming cut and returned nothing 54 times in the field).
     int want = -1;
     CombatTechniqueData* t = nullptr;
     if (stats->currentWeaponType == SKILL_UNARMED) t = manualDodgePick(false);   // unarmed: no block techniques exist
     else                                            t = manualBlockPick(me, foe, &want);
-    if (!t) { VerbLog("[WASDCombat] block_inject_no_technique"); return; }
+    if (!t) { VerbLog("[KenshiFPV] block_inject_no_technique"); return; }
     cc->currentTechnique = t;
     cc->blockingTarget   = foe;
     bool played = false;
@@ -8534,7 +8534,7 @@ static void manualBlockInject(CombatClass* cc)
     cc->nextMove     = BLOCK;
     cc->combatState  = BLOCK;
     char b[160];
-    sprintf_s(b, sizeof(b), "[WASDCombat] block_inject anim=%s want=%d dodge=%d played=%d state_was=%d press_age=%llu from_swing=%d",
+    sprintf_s(b, sizeof(b), "[KenshiFPV] block_inject anim=%s want=%d dodge=%d played=%d state_was=%d press_age=%llu from_swing=%d",
               t->animation.c_str(), want, t->isDodge ? 1 : 0, played ? 1 : 0, (int)st, now - press, fromSwing ? 1 : 0);
     VerbLog(b);
 }
@@ -8585,7 +8585,7 @@ static void manualDodgeInject(CombatClass* cc)
     }
     if (!foe || !foe->getStats())
     {
-        VerbLog("[WASDCombat] dodge_no_target (no hostile to dodge - press ignored)");
+        VerbLog("[KenshiFPV] dodge_no_target (no hostile to dodge - press ignored)");
         s_dodgeCommitUntilMs = 0;                      // movement is yours again
         return;
     }
@@ -8597,8 +8597,8 @@ static void manualDodgeInject(CombatClass* cc)
     CombatTechniqueData* t = manualDodgePick(stumbling);
     if (!t)
     {
-        DebugLog(stumbling ? "[WASDCombat] dodge_no_technique (no stumble dodge copies)"
-                           : "[WASDCombat] dodge_no_technique (no dodge copies built)");
+        DebugLog(stumbling ? "[KenshiFPV] dodge_no_technique (no stumble dodge copies)"
+                           : "[KenshiFPV] dodge_no_technique (no dodge copies built)");
         s_dodgeCommitUntilMs = 0;
         return;
     }
@@ -8631,7 +8631,7 @@ static void manualDodgeInject(CombatClass* cc)
     s_dodgeCommitUntilMs = GetTickCount64() + 1200;    // keep WASD buffered for the clip (bounded)
 
     char b[192];
-    sprintf_s(b, sizeof(b), "[WASDCombat] dodge_inject anim=%s stumbling=%d played=%d foe=%d vsSkill=%.0f chance=%.0f roll=%.0f ok=%d state_was=%d press_age=%llu",
+    sprintf_s(b, sizeof(b), "[KenshiFPV] dodge_inject anim=%s stumbling=%d played=%d foe=%d vsSkill=%.0f chance=%.0f roll=%.0f ok=%d state_was=%d press_age=%llu",
               t->animation.c_str(), stumbling ? 1 : 0, played ? 1 : 0, foe ? 1 : 0, versus, chance, roll, s_dodgeRollOk ? 1 : 0,
               (int)st, GetTickCount64() - press);
     VerbLog(b);
@@ -8685,7 +8685,7 @@ static void manualAttackInject(CombatClass* cc)
     if (!foe)
     {
         if (!fpPlayAirSwing(me))
-            VerbLog("[WASDCombat] attack_no_target");
+            VerbLog("[KenshiFPV] attack_no_target");
         s_attackCommitUntilMs = 0;
         return;
     }
@@ -8699,7 +8699,7 @@ static void manualAttackInject(CombatClass* cc)
     s_attackCommitUntilMs = s_attackActiveSinceMs + 1500;   // keep WASD buffered through the swing (bounded)
     char b[160];
     float distF = (me->movement && foe->movement) ? me->movement->pos.distance(foe->movement->pos) : -1.0f;
-    sprintf_s(b, sizeof(b), "[WASDCombat] attack_inject state_was=%d press_age=%llu moving=%d dist=%.0f locked=%d",
+    sprintf_s(b, sizeof(b), "[KenshiFPV] attack_inject state_was=%d press_age=%llu moving=%d dist=%.0f locked=%d",
               (int)st, s_attackActiveSinceMs - press, (s_wHeld || s_aHeld || s_sHeld || s_dHeld) ? 1 : 0,
               distF, (foe == s_lockTarget) ? 1 : 0);   // locked= aim focus hit
     VerbLog(b);
@@ -8742,7 +8742,7 @@ static void manualAttackTrack(CombatClass* cc, bool playerMoving)
         if (now - s_attackReapproachLogMs >= 1000)
         {
             s_attackReapproachLogMs = now;
-            VerbLog("[WASDCombat] attack_approach (out of reach - AI closes in for this swing)");
+            VerbLog("[KenshiFPV] attack_approach (out of reach - AI closes in for this swing)");
         }
         return;
     }
@@ -8764,14 +8764,14 @@ static void manualAttackTrack(CombatClass* cc, bool playerMoving)
             s_attackInjectedPressMs = 0;                                   // the inject may fire again for this press
             s_attackCommitUntilMs   = press + (ULONGLONG)s_attackWindowMs + 600;
             char b[160];
-            sprintf_s(b, sizeof(b), "[WASDCombat] attack_retry n=%d state=%d ms=%llu cm=%d tgt=%d moving=%d",
+            sprintf_s(b, sizeof(b), "[KenshiFPV] attack_retry n=%d state=%d ms=%llu cm=%d tgt=%d moving=%d",
                       s_attackRetries, (int)st, now - s_attackActiveSinceMs,
                       cc->combatModeActive ? 1 : 0, cc->currentTarget ? 1 : 0, playerMoving ? 1 : 0);
             VerbLog(b);
             return;
         }
         char b[160];
-        sprintf_s(b, sizeof(b), "[WASDCombat] attack_done state=%d ms=%llu swung=%d cm=%d tgt=%d moving=%d",
+        sprintf_s(b, sizeof(b), "[KenshiFPV] attack_done state=%d ms=%llu swung=%d cm=%d tgt=%d moving=%d",
                   (int)st, now - s_attackActiveSinceMs, s_attackSawChop ? 1 : 0,
                   cc->combatModeActive ? 1 : 0, cc->currentTarget ? 1 : 0, playerMoving ? 1 : 0);
         VerbLog(b);
@@ -8801,7 +8801,7 @@ static void manualDodgeTrack(CombatClass* cc)
                 s_attackAcceptedPressMs = s_attackAfterDodgeMs;
                 s_attackInjectedPressMs = 0;
                 s_attackCommitUntilMs   = nowE + (ULONGLONG)s_attackWindowMs;
-                VerbLog("[WASDCombat] attack_commit after_dodge");
+                VerbLog("[KenshiFPV] attack_commit after_dodge");
             }
             s_attackAfterDodgeMs = 0;
         }
@@ -8862,7 +8862,7 @@ static HitMaterialType iHitYouAreYouHit_hook(CombatClass* cc, CutDirection dir, 
         CombatClass* acc = who ? who->getCombatClass() : nullptr;
         CombatTechniqueData* at = acc ? acc->currentTechnique : nullptr;
         char hb[224];
-        sprintf_s(hb, sizeof(hb), "[WASDCombat] hit_on_me anim=%s pts=%d dir=%d since_last=%llu same_attacker=%d manual=%d hold=%d",
+        sprintf_s(hb, sizeof(hb), "[KenshiFPV] hit_on_me anim=%s pts=%d dir=%d since_last=%llu same_attacker=%d manual=%d hold=%d",
                   at ? at->animation.c_str() : "?", at ? (int)at->impactPoints.size() : -1, (int)dir,
                   s_lastHitMs ? nowD - s_lastHitMs : 0ULL, (who && who == s_lastHitWho) ? 1 : 0,
                   s_manualAttackOn ? 1 : 0, s_blockOrderApplied ? 1 : 0);
@@ -8881,7 +8881,7 @@ static HitMaterialType iHitYouAreYouHit_hook(CombatClass* cc, CutDirection dir, 
         HitMaterialType r = s_iHitOrig(cc, dir, damage, who);
         cc->currentTechnique = keep;
         char b[96];
-        sprintf_s(b, sizeof(b), "[WASDCombat] dodge_failed_hit dir=%d result=%d", (int)dir, (int)r);
+        sprintf_s(b, sizeof(b), "[KenshiFPV] dodge_failed_hit dir=%d result=%d", (int)dir, (int)r);
         VerbLog(b);
         return r;
     }
@@ -8929,7 +8929,7 @@ static HitMaterialType iHitYouAreYouHit_hook(CombatClass* cc, CutDirection dir, 
             s_perfectRewardUntilMs   = now + (ULONGLONG)s_perfectRewardMs;
             s_perfectLastHitMs = now;
             char b[128];
-            sprintf_s(b, sizeof(b), "[WASDCombat] perfect_block dir=%d press_age=%llu followup=%d",
+            sprintf_s(b, sizeof(b), "[KenshiFPV] perfect_block dir=%d press_age=%llu followup=%d",
                       (int)dir, now - origin, sameWindow ? 1 : 0);
             VerbLog(b);
             return HIT_SWORD;   // caller runs the native block branch: pose, parry sound, spark, XP
@@ -8939,7 +8939,7 @@ static HitMaterialType iHitYouAreYouHit_hook(CombatClass* cc, CutDirection dir, 
     if (self && self == s_freeMoveAnchor)
     {
         char vb[96];
-        sprintf_s(vb, sizeof(vb), "[WASDCombat] hit_vanilla_verdict result=%d", (int)rv);   // 5 = blocked (HIT_SWORD)
+        sprintf_s(vb, sizeof(vb), "[KenshiFPV] hit_vanilla_verdict result=%d", (int)rv);   // 5 = blocked (HIT_SWORD)
         VerbLog(vb);
     }
     return rv;
@@ -9019,7 +9019,7 @@ static void combatGo_hook(CombatClass* thisptr, float frameTime)
                 if (nowPin - s_manualPinLogMs >= 1000)
                 {
                     s_manualPinLogMs = nowPin;
-                    VerbLog("[WASDCombat] manual_ai_idle_pinned");
+                    VerbLog("[KenshiFPV] manual_ai_idle_pinned");
                 }
             }
             if (focusLockLive() && thisptr->currentTarget != s_lockTarget)
@@ -9092,7 +9092,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         {
             if (!s_realLoadLatched)
             {
-                char lb[64]; sprintf_s(lb, sizeof(lb), "[WASDCombat] dc_real_load_latched signal=%d", sigL); DebugLog(lb);
+                char lb[64]; sprintf_s(lb, sizeof(lb), "[KenshiFPV] dc_real_load_latched signal=%d", sigL); DebugLog(lb);
             }
             s_realLoadLatched = true;
             s_latchSetMs = GetTickCount64();
@@ -9108,7 +9108,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             {
                 s_loadFlagLogMs = nowL;
                 char fb[160];
-                sprintf_s(fb, sizeof(fb), "[WASDCombat] dc_load_flag signal=%d latched=%d player=%d anchor=%d in_list=%d",
+                sprintf_s(fb, sizeof(fb), "[KenshiFPV] dc_load_flag signal=%d latched=%d player=%d anchor=%d in_list=%d",
                           sigL, s_realLoadLatched ? 1 : 0, ou->player ? 1 : 0, s_freeMoveAnchor ? 1 : 0,
                           (s_freeMoveAnchor && dcInUpdateList(thisptr, s_freeMoveAnchor)) ? 1 : 0);
                 VerbLog(fb);
@@ -9123,7 +9123,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
     {
         if (!s_hookBlockLoggedMain) {
             s_hookBlockLoggedMain = true;
-            DebugLog("[WASDCombat] dc_hooks_blocked_during_loadgame hook=mainLoop"); }
+            DebugLog("[KenshiFPV] dc_hooks_blocked_during_loadgame hook=mainLoop"); }
 
         if (ou && ou->player) s_mainLoopOrig(thisptr, time);
 
@@ -9146,7 +9146,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (s_stabilizationCountdown == 0)
                 {
                     s_stabilizationCountdown = 60;
-                    DebugLog("[WASDCombat] reload_stabilization_started");
+                    DebugLog("[KenshiFPV] reload_stabilization_started");
                 }
                 s_stabilizationCountdown--;
             }
@@ -9160,7 +9160,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (_nowW - s_shutdownWaitLogTick >= 1000) { s_shutdownWaitLogTick = _nowW;
                     char _wbuf[256];
                     sprintf_s(_wbuf, sizeof(_wbuf),
-                        "[WASDCombat] dc_loadgame_waiting_for_safe_reacquire "
+                        "[KenshiFPV] dc_loadgame_waiting_for_safe_reacquire "
                         "player=valid character=%s movement=%s anchor_clear=%s frames=%d/60",
                         chValid ? "valid" : "invalid",
                         mvValid ? "valid" : "invalid",
@@ -9175,10 +9175,10 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 s_loadGuardActive        = false;
                 s_postLoadReacquire      = true;
                 s_stabilizationCountdown = 0;
-                DebugLog("[WASDCombat] dc_loadgame_safe_reacquire_complete");
+                DebugLog("[KenshiFPV] dc_loadgame_safe_reacquire_complete");
                 s_dcShutdownInProgress   = false;
-                DebugLog("[WASDCombat] dc_shutdown_flag_cleared_after_safe_reacquire");
-                DebugLog("[WASDCombat] reload_complete_reacquire_started");
+                DebugLog("[KenshiFPV] dc_shutdown_flag_cleared_after_safe_reacquire");
+                DebugLog("[KenshiFPV] reload_complete_reacquire_started");
             }
         }
         return;
@@ -9209,14 +9209,14 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 loadSig = true; forceReal = true;                 // anchor gone mid-stream: real-load handling (log 2026-10-01: the branch below re-asked dcRealLoad and took the microload path = freed-anchor deref every frame)
                 static ULONGLONG s_vanishLogMs = 0;
                 ULONGLONG nowV = GetTickCount64();
-                if (nowV - s_vanishLogMs >= 1000) { s_vanishLogMs = nowV; DebugLog("[WASDCombat] dc_stream_anchor_vanished (falling back to the load path)"); }
+                if (nowV - s_vanishLogMs >= 1000) { s_vanishLogMs = nowV; DebugLog("[KenshiFPV] dc_stream_anchor_vanished (falling back to the load path)"); }
             }
             else if (!s_streamLogged)
             {
                 s_streamLogged = true;
                 SaveManager* smS = SaveManager::getSingleton();
                 char sb[112];
-                sprintf_s(sb, sizeof(sb), "[WASDCombat] dc_stream_load_control_kept signal=%d anchor=%d", smS ? smS->signal : -1, s_freeMoveAnchor ? 1 : 0);
+                sprintf_s(sb, sizeof(sb), "[KenshiFPV] dc_stream_load_control_kept signal=%d anchor=%d", smS ? smS->signal : -1, s_freeMoveAnchor ? 1 : 0);
                 DebugLog(sb);
             }
         }
@@ -9230,35 +9230,35 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (!s_dcShutdownInProgress)
                 {
                     s_dcShutdownInProgress = true;
-                    DebugLog("[WASDCombat] dc_loadgame_shutdown_begin");
+                    DebugLog("[KenshiFPV] dc_loadgame_shutdown_begin");
                     if (s_userWantsDC || s_mode == MODE_FREE_MOVE)
                     {
-                        DebugLog("[WASDCombat] dc_hard_shutdown_reason=LOADGAME");
+                        DebugLog("[KenshiFPV] dc_hard_shutdown_reason=LOADGAME");
                         s_userWantsDC = false;
                     }
                     s_healingJobActive             = false;
                     s_medicalJobSuppressedThisHold = false;
                     s_freeMoveAnchor    = nullptr;
                     s_selectedCharacter = nullptr;
-                    DebugLog("[WASDCombat] dc_loadgame_clear_anchor");
+                    DebugLog("[KenshiFPV] dc_loadgame_clear_anchor");
                     s_anchorMovement    = nullptr;
                     s_selectedMovement  = nullptr;
                     s_prevAttackTarget  = nullptr;
-                    DebugLog("[WASDCombat] dc_loadgame_clear_movement");
+                    DebugLog("[KenshiFPV] dc_loadgame_clear_movement");
                     s_savedFreeCameraMode    = false;
                     s_cameraLockInvSuspend   = false;
                     s_cameraLockTurretSuspend = false;
                     s_savedCamFollowOffY     = 0.0f;
-                    DebugLog("[WASDCombat] dc_loadgame_clear_camera");
+                    DebugLog("[KenshiFPV] dc_loadgame_clear_camera");
                     s_dcPtrLossActive = false;
                     s_loadGuardActive = true;
                     clearAllState();
                     s_vHud.label = nullptr;
                     s_vHud.shown = false;
                     s_hudReady   = false;
-                    DebugLog("[WASDCombat] dc_loadgame_old_state_cleared");
-                    DebugLog("[WASDCombat] load_guard_enabled");
-                    DebugLog("[WASDCombat] dc_loadgame_shutdown_complete");
+                    DebugLog("[KenshiFPV] dc_loadgame_old_state_cleared");
+                    DebugLog("[KenshiFPV] load_guard_enabled");
+                    DebugLog("[KenshiFPV] dc_loadgame_shutdown_complete");
                 }
                 hudUpdate();
                 return;
@@ -9291,7 +9291,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         // hard-coded RUN ("traveling load forces sprint", user
                         // 2026-07-31).  The anchor is freed on a save-load, so we must
                         // rely on that cached value here rather than deref it.
-                        DebugLog("[WASDCombat] dc_realload_anchor_dropped_preserving_intent");
+                        DebugLog("[KenshiFPV] dc_realload_anchor_dropped_preserving_intent");
                     }
                     s_freeMoveAnchor    = nullptr;
                     s_anchorMovement    = nullptr;
@@ -9314,13 +9314,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         s_dcPreservedSpeedMode = s_freeMoveAnchor->movement->speedOrders;
                     {
                         char lb[96];
-                        sprintf_s(lb, sizeof(lb), "[WASDCombat] dc_pointer_loss_preserving_user_intent speed=%d", (int)s_dcPreservedSpeedMode);
+                        sprintf_s(lb, sizeof(lb), "[KenshiFPV] dc_pointer_loss_preserving_user_intent speed=%d", (int)s_dcPreservedSpeedMode);
                         VerbLog(lb);
                     }
                     if (!ou->player)
-                        DebugLog("[WASDCombat] dc_pointer_loss_preserved_microload");
+                        DebugLog("[KenshiFPV] dc_pointer_loss_preserved_microload");
                     if (ou->player && ou->player->isTrackingCharacter())
-                        DebugLog("[WASDCombat] camera_lock_lost_during_long_stream");
+                        DebugLog("[KenshiFPV] camera_lock_lost_during_long_stream");
                 }
 
                 // No timeout — pointer loss of any duration only pauses injection.
@@ -9345,7 +9345,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                             s_dcPtrLossLastLogTick = nowL;
                             char dlbuf[80];
                             sprintf_s(dlbuf, sizeof(dlbuf),
-                                "[WASDCombat] dc_pointer_loss_duration_ms=%llu",
+                                "[KenshiFPV] dc_pointer_loss_duration_ms=%llu",
                                 nowL - s_dcPtrLossStartedAt);
                             DebugLog(dlbuf);
                         }
@@ -9367,7 +9367,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     if (!s_dcShutdownInProgress)
                     {
                         s_dcShutdownInProgress = true;
-                        DebugLog("[WASDCombat] dc_loadgame_shutdown_begin");
+                        DebugLog("[KenshiFPV] dc_loadgame_shutdown_begin");
                     }
                     s_healingJobActive             = false;
                     s_medicalJobSuppressedThisHold = false;
@@ -9385,8 +9385,8 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     s_vHud.label = nullptr;
                     s_vHud.shown = false;
                     s_hudReady   = false;
-                    DebugLog("[WASDCombat] dc_loadgame_old_state_cleared");
-                    DebugLog("[WASDCombat] load_guard_enabled");
+                    DebugLog("[KenshiFPV] dc_loadgame_old_state_cleared");
+                    DebugLog("[KenshiFPV] load_guard_enabled");
                 }
                 hudUpdate();
                 if (ou && ou->player) s_mainLoopOrig(thisptr, time);
@@ -9409,7 +9409,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 {
                     s_dcPtrLossLastLogTick = nowDf;
                     char db[128];
-                    sprintf_s(db, sizeof(db), "[WASDCombat] dc_reacquire_deferred ptr=%p not_in_update_list loss_ms=%llu",
+                    sprintf_s(db, sizeof(db), "[KenshiFPV] dc_reacquire_deferred ptr=%p not_in_update_list loss_ms=%llu",
                               (void*)chR, nowDf - s_dcPtrLossStartedAt);
                     DebugLog(db);
                 }
@@ -9423,7 +9423,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 s_reacquireMs = GetTickCount64();
                 {
                     char rb[192];
-                    sprintf_s(rb, sizeof(rb), "[WASDCombat] dc_reacquire_after_long_stream speed_now=%d preserved=%d loss_ms=%llu ptr=%p unc=%d prone=%d dead=%d",
+                    sprintf_s(rb, sizeof(rb), "[KenshiFPV] dc_reacquire_after_long_stream speed_now=%d preserved=%d loss_ms=%llu ptr=%p unc=%d prone=%d dead=%d",
                               chR->movement ? (int)chR->movement->speedOrders : -1, (int)s_dcPreservedSpeedMode,
                               GetTickCount64() - s_dcPtrLossStartedAt, (void*)chR,
                               chR->isUnconcious() ? 1 : 0, (int)chR->getProneState(), chR->isDead() ? 1 : 0);
@@ -9441,14 +9441,14 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     s_mode = MODE_FREE_MOVE;
                 if (ou->player->isTrackingCharacter())
                 {
-                    DebugLog("[WASDCombat] camera_lock_restore_skipped_already_locked");
+                    DebugLog("[KenshiFPV] camera_lock_restore_skipped_already_locked");
                 }
                 else
                 {
                     ou->player->startTrackCharacter(s_freeMoveAnchor);
-                    DebugLog("[WASDCombat] camera_lock_restored_after_long_stream");
+                    DebugLog("[KenshiFPV] camera_lock_restored_after_long_stream");
                 }
-                DebugLog("[WASDCombat] dc_restored_after_long_stream");
+                DebugLog("[KenshiFPV] dc_restored_after_long_stream");
             }
         }
 
@@ -9462,7 +9462,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_loadGuardActive        = false;
             s_postLoadReacquire      = true;
             s_stabilizationCountdown = 0;
-            DebugLog("[WASDCombat] reload_complete_reacquire_started");
+            DebugLog("[KenshiFPV] reload_complete_reacquire_started");
         }
     }
 
@@ -9478,9 +9478,9 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (sm && sm->signal == SaveManager::NEWGAME
             && (s_mode == MODE_FREE_MOVE || s_userWantsDC || s_freeMoveAnchor != nullptr))
         {
-            DebugLog("[WASDCombat] dc_newgame_signal_seen");
-            DebugLog("[WASDCombat] dc_newgame_detection_source=mainloop_signal_poll");
-            DebugLog("[WASDCombat] dc_newgame_soft_shutdown_begin");
+            DebugLog("[KenshiFPV] dc_newgame_signal_seen");
+            DebugLog("[KenshiFPV] dc_newgame_detection_source=mainloop_signal_poll");
+            DebugLog("[KenshiFPV] dc_newgame_soft_shutdown_begin");
 
             // Destroy user intent first so no subsequent path can re-enter DC.
             s_userWantsDC = false;
@@ -9517,10 +9517,10 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 }
             }
             // Force mode and tracked-mode to VANILLA together so step-3 exit-transition
-            // does not re-run stopTrackCharacter or show "Direct Control Disabled".
+            // does not re-run stopTrackCharacter or show "Kenshi FPV Disabled".
             s_mode          = MODE_VANILLA;
             s_fmTrackedMode = MODE_VANILLA;
-            DebugLog("[WASDCombat] dc_newgame_forced_vanilla_mode");
+            DebugLog("[KenshiFPV] dc_newgame_forced_vanilla_mode");
 
             // Clear anchor and selection pointers before world teardown can free them.
             s_freeMoveAnchor    = nullptr;
@@ -9565,8 +9565,8 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_dcPtrLossStartedAt   = 0;
             s_dcPtrLossLastLogTick = 0;
 
-            DebugLog("[WASDCombat] dc_newgame_old_state_cleared");
-            DebugLog("[WASDCombat] dc_newgame_soft_shutdown_complete");
+            DebugLog("[KenshiFPV] dc_newgame_old_state_cleared");
+            DebugLog("[KenshiFPV] dc_newgame_soft_shutdown_complete");
         }
     }
 
@@ -9636,7 +9636,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             if (mtOpenEdge && s_invPausedBeforeOpen && ou && ou->isPaused())
             {
                 s_invMoveThroughPlayerPaused = true;
-                DebugLog("[WASDCombat] inv_move_through_preexisting_pause_respected");
+                DebugLog("[KenshiFPV] inv_move_through_preexisting_pause_respected");
             }
             if (mtOpenEdge || mtSwitchEdge)
             {
@@ -9646,7 +9646,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (!s_invMoveThroughPlayerPaused)
                     s_invMoveThroughEdgeTick = GetTickCount64();
                 if (mtSwitchEdge)
-                    DebugLog("[WASDCombat] inv_move_through_switch_edge");
+                    DebugLog("[KenshiFPV] inv_move_through_switch_edge");
             }
             if (ou && ou->isPaused())
             {
@@ -9661,18 +9661,18 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 else if (!s_invMoveThroughPlayerPaused)
                 {
                     s_invMoveThroughPlayerPaused = true;
-                    DebugLog("[WASDCombat] inv_move_through_player_pause_respected");
+                    DebugLog("[KenshiFPV] inv_move_through_player_pause_respected");
                 }
             }
             else if (s_invMoveThroughPlayerPaused)
             {
                 s_invMoveThroughPlayerPaused = false;  // player unpaused
-                DebugLog("[WASDCombat] inv_move_through_player_unpause");
+                DebugLog("[KenshiFPV] inv_move_through_player_unpause");
             }
             if (!s_invMoveThroughActive)
             {
                 s_invMoveThroughActive = true;
-                DebugLog("[WASDCombat] inv_move_through_begin");
+                DebugLog("[KenshiFPV] inv_move_through_begin");
             }
             s_lootUiWasPrevOpen = true;   // track open so the close edge is clean
 
@@ -9698,7 +9698,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     {
                         gui->closeTradeWindow();
                         s_invTradeCloseRequested = true;
-                        DebugLog("[WASDCombat] inv_trade_autoclosed_distance");
+                        DebugLog("[KenshiFPV] inv_trade_autoclosed_distance");
                     }
                 }
             }
@@ -9719,7 +9719,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_lootUiWasPrevOpen       = false;
             s_lootUiSuspendActive     = false;
             s_lootSuspendStartTick    = 0;
-            DebugLog("[WASDCombat] inv_move_through_end");
+            DebugLog("[KenshiFPV] inv_move_through_end");
         }
         else if (anyInvOpen && !s_lootUiWasPrevOpen)
         {
@@ -9737,11 +9737,11 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             // cam).  showTradeWindow_hook is the authoritative trade latch; it
             // fires for shop AND corpse/loot, and we clear it on the close edge.
             s_lootUiWasPrevOpen = true;
-            DebugLog("[WASDCombat] loot_ui_open_suspend_vmode");
+            DebugLog("[KenshiFPV] loot_ui_open_suspend_vmode");
             if (s_mode == MODE_FREE_MOVE && s_freeMoveAnchor && !s_cameraLockInvSuspend)
             {
                 s_cameraLockInvSuspend = true;
-                DebugLog("[WASDCombat] camera_lock_suspended_inventory_open");
+                DebugLog("[KenshiFPV] camera_lock_suspended_inventory_open");
             }
         }
         else if (!anyInvOpen && s_lootUiWasPrevOpen)
@@ -9756,11 +9756,11 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             {
                 s_lootUiSuspendActive = false;
                 s_lootUiWasPrevOpen   = false;
-                DebugLog("[WASDCombat] loot_ui_closed_restore_vmode");
+                DebugLog("[KenshiFPV] loot_ui_closed_restore_vmode");
                 if (s_mode == MODE_FREE_MOVE && s_freeMoveAnchor && s_cameraLockInvSuspend && ou->player)
                 {
                     s_cameraLockInvSuspend = false;
-                    DebugLog("[WASDCombat] camera_lock_restored_after_inventory");
+                    DebugLog("[KenshiFPV] camera_lock_restored_after_inventory");
                     ou->player->startTrackCharacter(s_freeMoveAnchor);
                 }
             }
@@ -9795,7 +9795,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_freeMoveAnchor = sel;
             s_anchorMovement = sel->movement;
             ou->player->startTrackCharacter(s_freeMoveAnchor);
-            DebugLog("[WASDCombat] dc_anchor_reacquired_selfheal");
+            DebugLog("[KenshiFPV] dc_anchor_reacquired_selfheal");
         }
     }
 
@@ -9838,10 +9838,10 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (s_postLoadReacquire && ch)
         {
             s_postLoadReacquire = false;
-            DebugLog("[WASDCombat] reload_reacquire_complete");
+            DebugLog("[KenshiFPV] reload_reacquire_complete");
             if (s_mode == MODE_FREE_MOVE && s_freeMoveAnchor)
             {
-                DebugLog("[WASDCombat] camera_lock_retarget_after_load");
+                DebugLog("[KenshiFPV] camera_lock_retarget_after_load");
                 ou->player->startTrackCharacter(s_freeMoveAnchor);
             }
         }
@@ -9876,13 +9876,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             if (s_freeMoveAnchor && ou->player->camera)
             {
                 s_savedFreeCameraMode = ou->player->camera->isFreeCameraMode();
-                DebugLog("[WASDCombat] camera_mode_saved");
+                DebugLog("[KenshiFPV] camera_mode_saved");
                 ou->player->camera->setFreeCameraMode(false);
                 ou->player->startTrackCharacter(s_freeMoveAnchor);
                 s_savedCamFollowOffY = ou->player->camera->objectCurrentlyFollowingOffset.y;
-                DebugLog("[WASDCombat] camera_lock_enabled_dc");
+                DebugLog("[KenshiFPV] camera_lock_enabled_dc");
             }
-            ou->showPlayerAMessage("Direct Control Enabled", false);
+            ou->showPlayerAMessage("Kenshi FPV Enabled", false);
         }
         else if (!curInVM && prevInVM && !s_lootUiSuspendActive)
         {
@@ -9913,7 +9913,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             // rotate flag so the camera doesn't stay rotating in vanilla mode.
             s_camRotateToggle         = false;
             if (key) key->rotate      = false;
-            DebugLog("[WASDCombat] camera_lock_disabled_restore_freecam");
+            DebugLog("[KenshiFPV] camera_lock_disabled_restore_freecam");
             s_freeMoveAnchor        = nullptr;
             s_anchorMovement      = nullptr;
             s_wasdWasActive       = false;
@@ -9927,7 +9927,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_playerPointClickActive = false;
             s_holdPosValid           = false;
             s_idleHoldEngaged        = false;
-            ou->showPlayerAMessage("Direct Control Disabled", false);
+            ou->showPlayerAMessage("Kenshi FPV Disabled", false);
         }
         else if (curInVM && s_freeMoveAnchor && !s_lootUiSuspendActive)
         {
@@ -9965,7 +9965,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     AppearanceBase* apOld = s_freeMoveAnchor->getAppearance();
                     if (apOld) apOld->shaveHead(false);
                     s_fpHairHidden = false;
-                    DebugLog("[WASDCombat] dc_fp_hair_restored_on_switch");
+                    DebugLog("[KenshiFPV] dc_fp_hair_restored_on_switch");
                 }
                 s_freeMoveAnchor      = sel;
                 s_anchorMovement      = sel->movement;
@@ -9981,8 +9981,8 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 s_playerPointClickActive = false;
                 s_holdPosValid           = false;
                 s_idleHoldEngaged        = false;
-                DebugLog(fSwitch ? "[WASDCombat] camera_lock_retarget_selection_fkey"
-                                 : "[WASDCombat] camera_lock_retarget_selection_doubleclick");
+                DebugLog(fSwitch ? "[KenshiFPV] camera_lock_retarget_selection_fkey"
+                                 : "[KenshiFPV] camera_lock_retarget_selection_doubleclick");
                 ou->player->startTrackCharacter(s_freeMoveAnchor);
                 // Re-apply the FP head/hair hide to the NEW anchor so first-person
                 // still hides the now-controlled character's own head/hair.
@@ -9996,7 +9996,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 {
                     AppearanceBase* apNew = s_freeMoveAnchor->getAppearance();
                     if (apNew) { apNew->shaveHead(true); s_fpHairHidden = true;
-                        DebugLog("[WASDCombat] dc_fp_hair_hidden_on_switch"); }
+                        DebugLog("[KenshiFPV] dc_fp_hair_hidden_on_switch"); }
                 }
             }
             else if (fSwitch)
@@ -10047,7 +10047,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         && ou && ou->player && ou->player->camera && !dcRealLoad()
         && s_freeMoveAnchor && s_freeMoveAnchor->movement)
     {
-        DebugLog("[WASDCombat] fp_reentered_after_load");
+        DebugLog("[KenshiFPV] fp_reentered_after_load");
         enterFirstPerson();
     }
 
@@ -10081,7 +10081,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             }
             char sbuf[80];
             sprintf_s(sbuf, sizeof(sbuf),
-                "[WASDCombat] dc_fp_sneak_toggle on=%d viaPanel=%d",
+                "[KenshiFPV] dc_fp_sneak_toggle on=%d viaPanel=%d",
                 s_freeMoveAnchor->isStealthMode() ? 1 : 0,
                 (op && op->stealthCheckBox) ? 1 : 0);
             DebugLog(sbuf);
@@ -10204,7 +10204,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     CharMovement* mvW = s_freeMoveAnchor->movement;
                     char wb[300];
                     sprintf_s(wb, sizeof(wb),
-                        "[WASDCombat] dc_steep_walk grade=%.2f h=%.1f dy=%.1f ots=%d fp=%d indoors=%d bld=%d ragdoll=%d mode=%d stopped=%d loading=%d centerDist=%.0f camDist=%.0f following=%d pursuit=%d sinceTeleMs=%llu wasd=%d",
+                        "[KenshiFPV] dc_steep_walk grade=%.2f h=%.1f dy=%.1f ots=%d fp=%d indoors=%d bld=%d ragdoll=%d mode=%d stopped=%d loading=%d centerDist=%.0f camDist=%.0f following=%d pursuit=%d sinceTeleMs=%llu wasd=%d",
                         dy / h, h, dy, s_otsCamActive ? 1 : 0, s_firstPersonActive ? 1 : 0,
                         mvW->isIndoors() ? 1 : 0, mvW->building.getBuilding() ? 1 : 0,
                         s_freeMoveAnchor->isRagdoll() ? 1 : 0, (int)mvW->movementMode,
@@ -10247,7 +10247,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     if (nowD - s_aiDiscLogTick >= 1000) { s_aiDiscLogTick = nowD;
                         char dbuf[128];
                         sprintf_s(dbuf, sizeof(dbuf),
-                            "[WASDCombat] dc_ai_motion_feed_reseed_discontinuity sp=%.1f dt=%.5f",
+                            "[KenshiFPV] dc_ai_motion_feed_reseed_discontinuity sp=%.1f dt=%.5f",
                             sp, time);
                         DebugLog(dbuf); }
                 }
@@ -10272,12 +10272,12 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (atTurret && !s_cameraLockTurretSuspend)
         {
             s_cameraLockTurretSuspend = true;
-            DebugLog("[WASDCombat] camera_lock_suspended_turret_enter");
+            DebugLog("[KenshiFPV] camera_lock_suspended_turret_enter");
         }
         else if (!atTurret && s_cameraLockTurretSuspend)
         {
             s_cameraLockTurretSuspend = false;
-            DebugLog("[WASDCombat] camera_lock_restored_after_turret_exit");
+            DebugLog("[KenshiFPV] camera_lock_restored_after_turret_exit");
             ou->player->startTrackCharacter(s_freeMoveAnchor);
         }
     }
@@ -10293,13 +10293,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (menuPausedNow && !s_menuSuspendActive)
         {
             s_menuSuspendActive = true;
-            DebugLog("[WASDCombat] dc_menu_suspend_begin");
+            DebugLog("[KenshiFPV] dc_menu_suspend_begin");
             CharMovement* mvM = s_freeMoveAnchor->movement;
             // Only kill momentum / cancel the path order if the character was
             // actively WASD-driving.  A character standing on a player-issued move
             // order has NO WASD momentum, and pausing must leave that order intact
             // — wiping it here was the "move order gets removed when the game
-            // pauses while direct controlled" bug (user 2026-07-31).  WASD driving
+            // pauses while WASD-driven" bug (user 2026-07-31).  WASD driving
             // owns no player order (it snaps to current pos on release), so stopping
             // it loses nothing.
             bool hadWasdMomentum = s_wasdMovementApplied
@@ -10314,24 +10314,24 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (g_release.wasdReleaseDecelerationMultiplier > 1.0f)
                     mvM->currentMotion = Ogre::Vector3::ZERO;
                 s_wasdMovementApplied = false;
-                VerbLog("[WASDCombat] dc_menu_suspend_stop_applied");
+                VerbLog("[KenshiFPV] dc_menu_suspend_stop_applied");
             }
             else
             {
-                VerbLog("[WASDCombat] dc_menu_suspend_stop_skipped_no_wasd_momentum");
+                VerbLog("[KenshiFPV] dc_menu_suspend_stop_skipped_no_wasd_momentum");
             }
         }
         else if (!menuPausedNow && s_menuSuspendActive)
         {
             s_menuSuspendActive = false;
-            DebugLog("[WASDCombat] dc_menu_suspend_end");
+            DebugLog("[KenshiFPV] dc_menu_suspend_end");
         }
         // Diagnostic: ou->isPaused() is true but inventory auto-pause is the cause.
         // Fires once per inventory-pause event; resets when the condition clears.
         { static bool s_skipLogged = false;
           if (ou->isPaused() && inventoryPausing && !s_menuSuspendActive)
           { if (!s_skipLogged) { s_skipLogged = true;
-                DebugLog("[WASDCombat] dc_menu_suspend_skipped_inventory_pause"); } }
+                DebugLog("[KenshiFPV] dc_menu_suspend_skipped_inventory_pause"); } }
           else { s_skipLogged = false; } }
     }
     // Per-frame DC camera focus offset — raises focus toward chest at close zoom, tapers to zero at medium/far.
@@ -10377,9 +10377,9 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     s_freeMoveAnchor->movement->setDesiredSpeedOrders(ns);
                     s_freeMoveAnchor->movement->setDesiredSpeed(ns);
                 }
-                DebugLog(ns == WALK ? "[WASDCombat] speed_walk"
-                       : ns == JOG  ? "[WASDCombat] speed_jog"
-                                    : "[WASDCombat] speed_run");
+                DebugLog(ns == WALK ? "[KenshiFPV] speed_walk"
+                       : ns == JOG  ? "[KenshiFPV] speed_jog"
+                                    : "[KenshiFPV] speed_run");
             }
         }
     }
@@ -10392,7 +10392,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         {
             s_healingJobPending = false;
             s_healingJobActive  = true;
-            VerbLog("[WASDCombat] dc_heal_resumed_after_wasd_release");
+            VerbLog("[KenshiFPV] dc_heal_resumed_after_wasd_release");
         }
         // Mirror: an ACTIVE heal yields to a held WASD, exactly as a vanilla
         // point-click moves the patient out of treatment (medic re-paths and
@@ -10407,7 +10407,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         {
             s_healingJobActive  = false;
             s_healingJobPending = true;
-            VerbLog("[WASDCombat] dc_heal_yielded_to_wasd");
+            VerbLog("[KenshiFPV] dc_heal_yielded_to_wasd");
         }
 
         bool bW = s_wHeld, bA = s_aHeld, bS = s_sHeld, bD = s_dHeld;
@@ -10435,7 +10435,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_freeMoveAnchor->playerMoveOrderDefault(nullptr, nullptr, mvDC->pos);
             mvDC->halt();
             s_wasdDownedMovementActive = false;
-            DebugLog("[WASDCombat] dc_downed_crawl_cancelled_on_release");
+            DebugLog("[KenshiFPV] dc_downed_crawl_cancelled_on_release");
         }
         if (bW || bA || bS || bD)
         {
@@ -10448,7 +10448,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             {
                 s_freeMoveAnchor->setProneState(PS_NORMAL);
                 s_playDeadExitDone = true;
-                DebugLog("[WASDCombat] dc_play_dead_exit_on_wasd");
+                DebugLog("[KenshiFPV] dc_play_dead_exit_on_wasd");
             }
             if (slaveOrderDriven(s_freeMoveAnchor))
             {
@@ -10456,7 +10456,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (!s_slaveModeLogged)
                 {
                     s_slaveModeLogged = true;
-                    DebugLog("[WASDCombat] dc_slave_wasd_order_mode");
+                    DebugLog("[KenshiFPV] dc_slave_wasd_order_mode");
                 }
                 applySlaveMovement(bW, bA, bS, bD);
             }
@@ -10471,7 +10471,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     s_freeMoveAnchor->playerMoveOrderDefault(
                         nullptr, nullptr, s_freeMoveAnchor->movement->pos);
                     s_wasdDownedMovementActive = false;
-                    DebugLog("[WASDCombat] dc_downed_crawl_switch_to_direct_indoors");
+                    DebugLog("[KenshiFPV] dc_downed_crawl_switch_to_direct_indoors");
                 }
             }
             else if (isDownedButMovable(s_freeMoveAnchor))
@@ -10482,21 +10482,21 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 ULONGLONG t = GetTickCount64();
                 if (t - s_downMoveTick >= 2000) { s_downMoveTick = t;
                     ProneState prone = s_freeMoveAnchor->getProneState();
-                    if (prone == PS_PLAYING_DEAD)   DebugLog("[WASDCombat] playing_dead_state_detected");
-                    else if (prone == PS_CRIPPLED)  DebugLog("[WASDCombat] crippled_state_detected");
-                    else                            DebugLog("[WASDCombat] downed_state_detected");
-                    VerbLog("[WASDCombat] dc_crippled_state_detected");
-                    VerbLog("[WASDCombat] dc_crippled_can_move=true");
-                    VerbLog("[WASDCombat] dc_crippled_using_downed_movement_path");
-                    DebugLog("[WASDCombat] wasd_downed_movement_attempt");
-                    DebugLog("[WASDCombat] pointclick_movement_allowed_while_downed");
-                    DebugLog("[WASDCombat] wasd_downed_movement_uses_pointclick_path");
-                    DebugLog("[WASDCombat] wasd_downed_destination_created");
-                    DebugLog("[WASDCombat] wasd_downed_destination_source_wasd");
+                    if (prone == PS_PLAYING_DEAD)   DebugLog("[KenshiFPV] playing_dead_state_detected");
+                    else if (prone == PS_CRIPPLED)  DebugLog("[KenshiFPV] crippled_state_detected");
+                    else                            DebugLog("[KenshiFPV] downed_state_detected");
+                    VerbLog("[KenshiFPV] dc_crippled_state_detected");
+                    VerbLog("[KenshiFPV] dc_crippled_can_move=true");
+                    VerbLog("[KenshiFPV] dc_crippled_using_downed_movement_path");
+                    DebugLog("[KenshiFPV] wasd_downed_movement_attempt");
+                    DebugLog("[KenshiFPV] pointclick_movement_allowed_while_downed");
+                    DebugLog("[KenshiFPV] wasd_downed_movement_uses_pointclick_path");
+                    DebugLog("[KenshiFPV] wasd_downed_destination_created");
+                    DebugLog("[KenshiFPV] wasd_downed_destination_source_wasd");
                     if (s_freeMoveAnchor->isCrippled())
                     {
-                        DebugLog("[WASDCombat] wasd_crippled_movement_allowed");
-                        DebugLog("[WASDCombat] wasd_crippled_movement_success");
+                        DebugLog("[KenshiFPV] wasd_crippled_movement_allowed");
+                        DebugLog("[KenshiFPV] wasd_crippled_movement_success");
                     } }
             }
             else if (s_freeMoveAnchor->isUnconcious())
@@ -10513,7 +10513,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         && dcInUpdateList(thisptr, sel) && !sel->isUnconcious())
                     {
                         char rb[128];
-                        sprintf_s(rb, sizeof(rb), "[WASDCombat] dc_reacquire_anchor_replaced old=%p new=%p", (void*)s_freeMoveAnchor, (void*)sel);
+                        sprintf_s(rb, sizeof(rb), "[KenshiFPV] dc_reacquire_anchor_replaced old=%p new=%p", (void*)s_freeMoveAnchor, (void*)sel);
                         DebugLog(rb);
                         s_freeMoveAnchor = sel;
                         s_anchorMovement = sel->movement;
@@ -10522,12 +10522,12 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 }
                 if (t - s_koTick >= 2000) { s_koTick = t;
                     char kb[192];
-                    sprintf_s(kb, sizeof(kb), "[WASDCombat] wasd_true_unconscious_movement_blocked ptr=%p prone=%d dead=%d in_list=%d since_reacquire_ms=%llu",
+                    sprintf_s(kb, sizeof(kb), "[KenshiFPV] wasd_true_unconscious_movement_blocked ptr=%p prone=%d dead=%d in_list=%d since_reacquire_ms=%llu",
                               (void*)s_freeMoveAnchor, (int)s_freeMoveAnchor->getProneState(), s_freeMoveAnchor->isDead() ? 1 : 0,
                               dcInUpdateList(thisptr, s_freeMoveAnchor) ? 1 : 0, s_reacquireMs ? t - s_reacquireMs : 0ULL);
                     VerbLog(kb);
-                    VerbLog("[WASDCombat] dc_crippled_can_move=false");
-                    VerbLog("[WASDCombat] dc_crippled_move_blocked_reason=UNCONSCIOUS"); }
+                    VerbLog("[KenshiFPV] dc_crippled_can_move=false");
+                    VerbLog("[KenshiFPV] dc_crippled_move_blocked_reason=UNCONSCIOUS"); }
             }
             else if (!s_cameraLockTurretSuspend && !s_menuSuspendActive)
             {
@@ -10536,7 +10536,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     if (!s_medicalJobSuppressedThisHold)
                     {
                         s_medicalJobSuppressedThisHold = true;
-                        VerbLog("[WASDCombat] medical_job_blocks_wasd");
+                        VerbLog("[KenshiFPV] medical_job_blocks_wasd");
                     }
                 }
                 else
@@ -10547,7 +10547,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     { ULONGLONG t = GetTickCount64();
                       if (t - s_movInjLogTick >= 1000) { s_movInjLogTick = t;
                           if (g_log.debugVerbose)
-                              DebugLog("[WASDCombat] movement_injection_allowed"); } }
+                              DebugLog("[KenshiFPV] movement_injection_allowed"); } }
                 }
             }
         }
@@ -10580,39 +10580,39 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             if (hardLoss && !s_dcShutdownInProgress)
             {
                 s_dcShutdownInProgress = true;
-                DebugLog("[WASDCombat] dc_loadgame_shutdown_begin");
-                DebugLog("[WASDCombat] dc_shutdown_triggered_by_true_load");
+                DebugLog("[KenshiFPV] dc_loadgame_shutdown_begin");
+                DebugLog("[KenshiFPV] dc_shutdown_triggered_by_true_load");
                 if (s_userWantsDC || s_mode == MODE_FREE_MOVE)
                 {
-                    DebugLog("[WASDCombat] dc_hard_shutdown_reason=LOADGAME");
+                    DebugLog("[KenshiFPV] dc_hard_shutdown_reason=LOADGAME");
                     s_userWantsDC = false;
                 }
                 s_healingJobActive             = false;
                 s_medicalJobSuppressedThisHold = false;
                 s_freeMoveAnchor    = nullptr;
                 s_selectedCharacter = nullptr;
-                DebugLog("[WASDCombat] dc_loadgame_clear_anchor");
+                DebugLog("[KenshiFPV] dc_loadgame_clear_anchor");
                 s_anchorMovement    = nullptr;
                 s_selectedMovement  = nullptr;
                 s_prevAttackTarget  = nullptr;
-                DebugLog("[WASDCombat] dc_loadgame_clear_movement");
+                DebugLog("[KenshiFPV] dc_loadgame_clear_movement");
                 s_savedFreeCameraMode    = false;
                 s_cameraLockInvSuspend   = false;
                 s_cameraLockTurretSuspend = false;
                 s_savedCamFollowOffY     = 0.0f;
-                DebugLog("[WASDCombat] dc_loadgame_clear_camera");
-                DebugLog("[WASDCombat] dc_loadgame_old_state_cleared");
+                DebugLog("[KenshiFPV] dc_loadgame_clear_camera");
+                DebugLog("[KenshiFPV] dc_loadgame_old_state_cleared");
             }
             if (!s_loadGuardActive)
             {
-                DebugLog("[WASDCombat] loadgame_signal_hard_shutdown");
+                DebugLog("[KenshiFPV] loadgame_signal_hard_shutdown");
                 s_loadGuardActive = true;
                 clearAllState();
                 s_vHud.label = nullptr;
                 s_vHud.shown = false;
                 s_hudReady   = false;
                 if (hardLoss)
-                    DebugLog("[WASDCombat] dc_loadgame_shutdown_complete");
+                    DebugLog("[KenshiFPV] dc_loadgame_shutdown_complete");
             }
             return;
         }
@@ -10623,7 +10623,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             static ULONGLONG s_skipLogTick = 0;
             ULONGLONG nowSk = GetTickCount64();
             if (nowSk - s_skipLogTick >= 2000) { s_skipLogTick = nowSk;
-                VerbLog("[WASDCombat] dc_shutdown_skipped_microload"); }
+                VerbLog("[KenshiFPV] dc_shutdown_skipped_microload"); }
         }
         return;
     }
@@ -10672,8 +10672,8 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 s_userWantsFP = false;
                 setMode(MODE_VANILLA);
                 DebugLog(s_freeMoveAnchor->isDead()
-                    ? "[WASDCombat] dc_auto_off_anchor_dead_alone"
-                    : "[WASDCombat] dc_auto_off_anchor_ko_alone");
+                    ? "[KenshiFPV] dc_auto_off_anchor_dead_alone"
+                    : "[KenshiFPV] dc_auto_off_anchor_ko_alone");
             }
         }
         else s_koAloneSinceMs = 0;
@@ -10744,7 +10744,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     else
                     {
                         if (g_log.debugVerbose)
-                            DebugLog("[WASDCombat] enemy_targeting_player");
+                            DebugLog("[KenshiFPV] enemy_targeting_player");
                         s_enemyTargetingLogged = true;
                     }
                 }
@@ -10760,9 +10760,9 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             if (curTgt != s_prevAttackTarget)
             {
                 if (curTgt && !s_prevAttackTarget)
-                    VerbLog("[WASDCombat] combat_target_acquired");
+                    VerbLog("[KenshiFPV] combat_target_acquired");
                 else if (!curTgt && s_prevAttackTarget)
-                    VerbLog("[WASDCombat] combat_target_lost");
+                    VerbLog("[KenshiFPV] combat_target_lost");
                 s_prevAttackTarget = curTgt;
             }
 
@@ -10778,14 +10778,14 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 {
                     char buf[128];
                     sprintf_s(buf, sizeof(buf),
-                        "[WASDCombat] enemy_entered_attack_range dist=%.0f", tgtDist);
+                        "[KenshiFPV] enemy_entered_attack_range dist=%.0f", tgtDist);
                     VerbLog(buf);
                 }
                 else if (!curInRange && s_prevTargetInRange)
                 {
                     char buf[128];
                     sprintf_s(buf, sizeof(buf),
-                        "[WASDCombat] enemy_left_attack_range dist=%.0f", tgtDist);
+                        "[KenshiFPV] enemy_left_attack_range dist=%.0f", tgtDist);
                     DebugLog(buf);
                 }
             }
@@ -10807,7 +10807,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 nullptr, nullptr, s_freeMoveAnchor->movement->pos);
             s_freeMoveAnchor->movement->halt();
             s_wasdDownedMovementActive = false;
-            DebugLog("[WASDCombat] dc_downed_crawl_cancelled_on_suspend");
+            DebugLog("[KenshiFPV] dc_downed_crawl_cancelled_on_suspend");
         }
         s_wasdWasActive    = false;
         s_combatWASDLogged = false;
@@ -10830,7 +10830,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             ULONGLONG nowS = GetTickCount64();
             char sb[224];
             sprintf_s(sb, sizeof(sb),
-                "[WASDCombat] dc_slave_state from=%d to=%d walls=%d hold=%d click=%d wasd=%d combat=%d sinceModOrderMs=%llu chained=%d",
+                "[KenshiFPV] dc_slave_state from=%d to=%d walls=%d hold=%d click=%d wasd=%d combat=%d sinceModOrderMs=%llu chained=%d",
                 s_lastSlaveState, stS, s_freeMoveAnchor->amInsideTownWalls(),
                 s_wasdHoldActive ? 1 : 0, s_playerPointClickActive ? 1 : 0, wasdActive ? 1 : 0,
                 inCombat ? 1 : 0,
@@ -10852,13 +10852,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
     if (s_rmbPressedEdge)
     {
         s_rmbPressedEdge = false;
-        VerbLog("[WASDCombat] dc_click_input_seen");
+        VerbLog("[KenshiFPV] dc_click_input_seen");
         if (s_wasdHoldActive)
         {
             s_wasdHoldActive         = false;
             s_playerPointClickActive = true;
             s_holdPosValid           = false;
-            VerbLog("[WASDCombat] dc_wasd_hold_cleared_by_click_input");
+            VerbLog("[KenshiFPV] dc_wasd_hold_cleared_by_click_input");
         }
     }
 
@@ -10867,13 +10867,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
     {
         s_chaseFlapsCount++;
         if (!wasdActive)
-            VerbLog("[WASDCombat] combat_entered");
+            VerbLog("[KenshiFPV] combat_entered");
     }
     else if (!inCombat && s_wasPrevInCombat)
     {
         s_chaseFlapsCount++;
         if (!wasdActive)
-            VerbLog("[WASDCombat] combat_exited");
+            VerbLog("[KenshiFPV] combat_exited");
     }
     s_wasPrevInCombat = inCombat;
 
@@ -10905,7 +10905,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_idleHoldEngaged        = false;
 
             if (isUsingStationaryTurret(s_freeMoveAnchor))
-                DebugLog("[WASDCombat] stationary_crossbow_cancelled_by_wasd");
+                DebugLog("[KenshiFPV] stationary_crossbow_cancelled_by_wasd");
 
             // First WASD press: cancel any in-flight point-click/path order with a
             // disengage move order — but ONLY OUTDOORS.  playerMoveOrderDefault
@@ -10948,7 +10948,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (!s_medicalJobSuppressedThisHold)
                 {
                     s_medicalJobSuppressedThisHold = true;
-                    VerbLog("[WASDCombat] medical_job_blocks_wasd");
+                    VerbLog("[KenshiFPV] medical_job_blocks_wasd");
                 }
             }
             else
@@ -10959,7 +10959,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 { ULONGLONG t = GetTickCount64();
                   if (t - s_movInjLogTick >= 1000) { s_movInjLogTick = t;
                       if (g_log.debugVerbose)
-                          DebugLog("[WASDCombat] movement_injection_allowed"); } }
+                          DebugLog("[KenshiFPV] movement_injection_allowed"); } }
             }
         }
         // Note: downed/crippled movement is handled in step 5 (pre-AI) only —
@@ -11033,7 +11033,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                                                  :                  "run";
                             char xpBuf[96];
                             sprintf_s(xpBuf, sizeof(xpBuf),
-                                "[WASDCombat] dc_xp_movement_bridge_tick skill=Athletics speed=%s",
+                                "[KenshiFPV] dc_xp_movement_bridge_tick skill=Athletics speed=%s",
                                 tierName);
                             DebugLog(xpBuf);
                         }
@@ -11068,7 +11068,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             if (isNudgeTap && !isDownedButMovable(s_freeMoveAnchor))
             {
                 // Nudge-safe release: zero velocity, clear stale dir, snap anchor — no facing correction.
-                VerbLog("[WASDCombat] wasd_nudge_tap_detected");
+                VerbLog("[KenshiFPV] wasd_nudge_tap_detected");
                 CharMovement* mvN = s_freeMoveAnchor ? s_freeMoveAnchor->movement : nullptr;
                 if (mvN)
                 {
@@ -11077,11 +11077,11 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                     mvN->moveLimit        = 0.0f;
                     mvN->currentMotion    = Ogre::Vector3::ZERO;
                     s_wasdMovementApplied = false;
-                    VerbLog("[WASDCombat] wasd_nudge_stop_no_turnaround");
+                    VerbLog("[KenshiFPV] wasd_nudge_stop_no_turnaround");
                     s_prevWasdDir = Ogre::Vector3::ZERO;
-                    VerbLog("[WASDCombat] stale_movement_vector_cleared");
+                    VerbLog("[KenshiFPV] stale_movement_vector_cleared");
                     dcSnapCancelOrder(s_freeMoveAnchor);   // gated: no bark indoors/locked
-                    VerbLog("[WASDCombat] anchor_snapped_no_facing_change");
+                    VerbLog("[KenshiFPV] anchor_snapped_no_facing_change");
                 }
             }
             else
@@ -11089,7 +11089,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 // Structured release-stop sequence — fires once on full WASD release.
                 if (g_release.wasdStopOnRelease && s_freeMoveAnchor && s_freeMoveAnchor->movement)
                 {
-                    if (g_log.debugLogging) DebugLog("[WASDCombat] wasd_release_detected");
+                    if (g_log.debugLogging) DebugLog("[KenshiFPV] wasd_release_detected");
                     CharMovement* mvR = s_freeMoveAnchor->movement;
 
                     // STARTUP_STATE (attack windup) alone must not block release-stop.
@@ -11117,7 +11117,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
 
                     if (releaseCommitted)
                     {
-                        VerbLog("[WASDCombat] wasd_release_stop_skipped_committed_action");
+                        VerbLog("[KenshiFPV] wasd_release_stop_skipped_committed_action");
                     }
                     else if (!downedOrderDriven(s_freeMoveAnchor))
                     {
@@ -11126,13 +11126,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         // stops in the downed block below.
                         // 1. Zero DC movement vector.
                         s_prevWasdDir = Ogre::Vector3::ZERO;
-                        VerbLog("[WASDCombat] wasd_release_vector_zeroed");
+                        VerbLog("[KenshiFPV] wasd_release_vector_zeroed");
 
                         // 2. Snap anchor — cancel any pending pathfind destination.
                         if (g_release.wasdAnchorSnapOnRelease)
                         {
                             dcSnapCancelOrder(s_freeMoveAnchor);   // gated: no bark indoors/locked
-                            if (g_log.debugLogging) DebugLog("[WASDCombat] wasd_release_anchor_snapped");
+                            if (g_log.debugLogging) DebugLog("[KenshiFPV] wasd_release_anchor_snapped");
                         }
 
                         // 3. Zero injected velocity — halt + force-zero all motion fields.
@@ -11144,7 +11144,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                             if (g_release.wasdReleaseDecelerationMultiplier > 1.0f)
                                 mvR->currentMotion = Ogre::Vector3::ZERO;
                             s_wasdMovementApplied = false;
-                            if (g_log.debugLogging) DebugLog("[WASDCombat] wasd_release_velocity_zeroed");
+                            if (g_log.debugLogging) DebugLog("[KenshiFPV] wasd_release_velocity_zeroed");
                         }
                     }
                     // else: downed — handled by existing downed-stop block below.
@@ -11168,19 +11168,19 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 }
                 ProneState proneStop = s_freeMoveAnchor ? s_freeMoveAnchor->getProneState()
                                                         : PS_NORMAL;
-                DebugLog("[WASDCombat] wasd_downed_key_released");
-                DebugLog("[WASDCombat] wasd_downed_destination_cleared");
-                DebugLog("[WASDCombat] wasd_downed_cached_direction_cleared");
-                DebugLog("[WASDCombat] wasd_downed_movement_stopped");
+                DebugLog("[KenshiFPV] wasd_downed_key_released");
+                DebugLog("[KenshiFPV] wasd_downed_destination_cleared");
+                DebugLog("[KenshiFPV] wasd_downed_cached_direction_cleared");
+                DebugLog("[KenshiFPV] wasd_downed_movement_stopped");
                 if (proneStop == PS_CRIPPLED ||
                     (s_freeMoveAnchor && s_freeMoveAnchor->isCrippled()))
-                    DebugLog("[WASDCombat] wasd_crippled_instant_stop_applied");
-                DebugLog("[WASDCombat] wasd_downed_pointclick_destination_not_persisted");
+                    DebugLog("[KenshiFPV] wasd_crippled_instant_stop_applied");
+                DebugLog("[KenshiFPV] wasd_downed_pointclick_destination_not_persisted");
             }
             else if (s_freeMoveAnchor && isDownedButMovable(s_freeMoveAnchor))
             {
                 // Destination was not WASD-created — likely a real player point-click.
-                DebugLog("[WASDCombat] vanilla_pointclick_downed_destination_preserved");
+                DebugLog("[KenshiFPV] vanilla_pointclick_downed_destination_preserved");
             }
             s_wasdDownedMovementActive    = false;
             s_retreatLockEverActive       = false;
@@ -11207,7 +11207,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
 
                 char buf[192];
                 sprintf_s(buf, sizeof(buf),
-                    "[WASDCombat] wasd_released instant_stop vel_pre=(%.1f,%.1f,%.1f)",
+                    "[KenshiFPV] wasd_released instant_stop vel_pre=(%.1f,%.1f,%.1f)",
                     velPre.x, velPre.y, velPre.z);
                 DebugLog(buf);
             }
@@ -11235,7 +11235,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             {
                 s_postWasdGraceActive  = false;
                 s_combatReentryAllowed = true;
-                VerbLog("[WASDCombat] combat_state_restored_after_wasd_release");
+                VerbLog("[KenshiFPV] combat_state_restored_after_wasd_release");
             }
             else
             {
@@ -11279,13 +11279,13 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             GetTickCount64() - s_retreatActiveStartTick >= 1000)
         {
             s_retreatCleanLogged = true;
-            DebugLog("[WASDCombat] retreat_clean_locomotion_confirmed");
+            DebugLog("[KenshiFPV] retreat_clean_locomotion_confirmed");
             if (s_lastKnownEnemyCount > 1)
-                DebugLog("[WASDCombat] retreat_locomotion_stable_under_multi_chase");
-            DebugLog("[WASDCombat] retreat_perf_optimized");
+                DebugLog("[KenshiFPV] retreat_locomotion_stable_under_multi_chase");
+            DebugLog("[KenshiFPV] retreat_perf_optimized");
             char scanBuf[128];
             sprintf_s(scanBuf, sizeof(scanBuf),
-                "[WASDCombat] retreat_scan_interval_ms %llu cache_size=%d processed=%d skipped=%d",
+                "[KenshiFPV] retreat_scan_interval_ms %llu cache_size=%d processed=%d skipped=%d",
                 JOB_REMOVAL_INTERVAL_MS, s_retreatSessionCacheCount,
                 s_retreatTargetsProcessed, s_retreatTargetsCachedSkipped);
             DebugLog(scanBuf);
@@ -11301,14 +11301,14 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         if (nowProtected && !s_wasProtectedState)
         {
             if (s_freeMoveAnchor->isCurrentlyGettingUp)
-                VerbLog("[WASDCombat] getup_animation_started");
+                VerbLog("[KenshiFPV] getup_animation_started");
             else
-                VerbLog("[WASDCombat] knockdown_or_stagger_started");
+                VerbLog("[KenshiFPV] knockdown_or_stagger_started");
         }
         else if (!nowProtected && s_wasProtectedState)
         {
-            VerbLog("[WASDCombat] protected_animation_completed");
-            VerbLog("[WASDCombat] vmode_runtime_resumed");
+            VerbLog("[KenshiFPV] protected_animation_completed");
+            VerbLog("[KenshiFPV] vmode_runtime_resumed");
         }
 
         s_wasProtectedState = nowProtected;
@@ -11361,7 +11361,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             {
                 char gbuf[128];
                 sprintf_s(gbuf, sizeof(gbuf),
-                    "[WASDCombat] dc_authority_gate allowVanillaMove=%d reason=%s",
+                    "[KenshiFPV] dc_authority_gate allowVanillaMove=%d reason=%s",
                     (int)allowFC, gateReason);
                 VerbLog(gbuf);
             }
@@ -11381,7 +11381,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             s_authGateLastAllow = false;
             strcpy_s(s_authGateLastReason, sizeof(s_authGateLastReason), "wasd");
             if (g_log.debugLogging)
-                VerbLog("[WASDCombat] dc_authority_gate allowVanillaMove=0 reason=wasd");
+                VerbLog("[KenshiFPV] dc_authority_gate allowVanillaMove=0 reason=wasd");
         }
     }
 
@@ -11398,7 +11398,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
             float f = (float)s_profFreq / 1000.0f;  // ticks → ms divisor
             char perfBuf[512];
             sprintf_s(perfBuf, sizeof(perfBuf),
-                "[WASDCombat] dc_perf mainLoop_ms=%.2f charMove_ms=%.2f"
+                "[KenshiFPV] dc_perf mainLoop_ms=%.2f charMove_ms=%.2f"
                 " playerControl_ms=%.2f committedAction_ms=%.2f"
                 " threatScan_ms=%.2f cameraLock_ms=%.2f"
                 " wasdInject_ms=%.2f combatTarget_ms=%.2f"
@@ -11423,7 +11423,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 bool enemiesChasing = (s_lastKnownEnemyCount > 0);
                 char chaseBuf[256];
                 sprintf_s(chaseBuf, sizeof(chaseBuf),
-                    "[WASDCombat] dc_chase_perf enemyCount=%d nearbyCombatantCount=%d"
+                    "[KenshiFPV] dc_chase_perf enemyCount=%d nearbyCombatantCount=%d"
                     " combatStateFlaps=%d pathRecalcSuspected=%d",
                     s_lastKnownEnemyCount, s_nearbyEnemyCount,
                     s_chaseFlapsCount, (int)(s_pathfindingEnemyCount > 0));
@@ -11431,9 +11431,9 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                 if (enemiesChasing)
                 {
                     if (wasdNowC)
-                        VerbLog("[WASDCombat] dc_wasd_chase_active");
+                        VerbLog("[KenshiFPV] dc_wasd_chase_active");
                     else
-                        VerbLog("[WASDCombat] dc_point_click_chase_compare");
+                        VerbLog("[KenshiFPV] dc_point_click_chase_compare");
                 }
                 s_chaseFlapsCount = 0;
             }
@@ -11525,7 +11525,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
                         if (nowSup - s_fpSupLogTick >= 1000) { s_fpSupLogTick = nowSup;
                             char supBuf[128];
                             sprintf_s(supBuf, sizeof(supBuf),
-                                "[WASDCombat] dc_fp_injury_overlay_suppressed anim=%s",
+                                "[KenshiFPV] dc_fp_injury_overlay_suppressed anim=%s",
                                 nmS.c_str());
                             DebugLog(supBuf); }
                         break;
@@ -11663,7 +11663,7 @@ static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
     if (s_dcShutdownInProgress) {
         if (!s_hookBlockLoggedPCtrl) {
             s_hookBlockLoggedPCtrl = true;
-            DebugLog("[WASDCombat] dc_hooks_blocked_during_loadgame hook=playerControl"); }
+            DebugLog("[KenshiFPV] dc_hooks_blocked_during_loadgame hook=playerControl"); }
         s_playerControlOrig(thisptr, k); return; }
     ScopeTimer _tPC(s_prof_playerControl);
     if (!ou || !ou->player || dcRealLoad())
@@ -11682,9 +11682,9 @@ static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
             static ULONGLONG s_turretProtTick = 0;
             ULONGLONG t = GetTickCount64();
             if (t - s_turretProtTick >= 2000) { s_turretProtTick = t;
-                DebugLog("[WASDCombat] stationary_crossbow_action_detected");
-                DebugLog("[WASDCombat] stationary_action_protected");
-                DebugLog("[WASDCombat] vmode_suppression_skipped_stationary_crossbow"); }
+                DebugLog("[KenshiFPV] stationary_crossbow_action_detected");
+                DebugLog("[KenshiFPV] stationary_action_protected");
+                DebugLog("[KenshiFPV] vmode_suppression_skipped_stationary_crossbow"); }
         }
         else
         {
@@ -11701,7 +11701,7 @@ static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
             ULONGLONG t = GetTickCount64();
             if (t - s_panSupLogTick >= 2000) { s_panSupLogTick = t;
                 if (g_log.debugLogging && g_log.verboseMovementLogs)
-                    DebugLog("[WASDCombat] free_camera_input_suppressed_dc"); }
+                    DebugLog("[KenshiFPV] free_camera_input_suppressed_dc"); }
         }
     }
     fpDispatchPlayerControl(thisptr, k);
@@ -11720,7 +11720,7 @@ static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
         && !ou->player->isTrackingCharacter())
     {
         ou->player->startTrackCharacter(s_freeMoveAnchor);
-        DebugLog("[WASDCombat] camera_restored_after_external_detach");
+        DebugLog("[KenshiFPV] camera_restored_after_external_detach");
     }
 }
 
@@ -11760,7 +11760,7 @@ static void removeJob_hook(Character* thisptr, TaskType t)
     if (s_dcShutdownInProgress) {
         if (!s_hookBlockLoggedRemJob) {
             s_hookBlockLoggedRemJob = true;
-            DebugLog("[WASDCombat] dc_hooks_blocked_during_loadgame hook=removeJob"); }
+            DebugLog("[KenshiFPV] dc_hooks_blocked_during_loadgame hook=removeJob"); }
         s_removeJobOrig(thisptr, t); return; }
     if (!s_loadGuardActive && s_mode == MODE_FREE_MOVE && thisptr == s_freeMoveAnchor)
     {
@@ -11774,8 +11774,8 @@ static void removeJob_hook(Character* thisptr, TaskType t)
         {
             s_healingJobActive  = false;
             s_healingJobPending = false;
-            DebugLog("[WASDCombat] medical_job_ended_restore_dc");
-            DebugLog("[WASDCombat] healing_action_completed");
+            DebugLog("[KenshiFPV] medical_job_ended_restore_dc");
+            DebugLog("[KenshiFPV] healing_action_completed");
         }
 
     }
@@ -11821,7 +11821,7 @@ static void addOrder_hook(Character* thisptr, Building* dest, TaskType t,
         ULONGLONG nowIO = GetTickCount64();
         if (nowIO - s_invOrdTick >= 1000) { s_invOrdTick = nowIO;
             char b[120]; sprintf_s(b, sizeof(b),
-                "[WASDCombat] dc_order_suppressed_inventory hook=addOrder task=%d", (int)t);
+                "[KenshiFPV] dc_order_suppressed_inventory hook=addOrder task=%d", (int)t);
             DebugLog(b); }
         return;
     }
@@ -11835,7 +11835,7 @@ static void addOrder_hook(Character* thisptr, Building* dest, TaskType t,
         ULONGLONG nowSO = GetTickCount64();
         if (nowSO - s_slvOrdTick >= 1000) { s_slvOrdTick = nowSO;
             char ob[160]; sprintf_s(ob, sizeof(ob),
-                "[WASDCombat] dc_slave_addorder task=%d clear=%d subject=%d dest=%d state=%d",
+                "[KenshiFPV] dc_slave_addorder task=%d clear=%d subject=%d dest=%d state=%d",
                 (int)t, (int)clear, subject ? 1 : 0, dest ? 1 : 0, (int)thisptr->isSlave());
             DebugLog(ob); }
     }
@@ -11854,7 +11854,7 @@ static void addOrder_hook(Character* thisptr, Building* dest, TaskType t,
             s_addOrderDiagLogTick = nowAD;
             char dbuf[160];
             sprintf_s(dbuf, sizeof(dbuf),
-                "[WASDCombat] dc_addorder_during_hold task=%d clear=%d dest=%p",
+                "[KenshiFPV] dc_addorder_during_hold task=%d clear=%d dest=%p",
                 (int)t, (int)clear, (void*)dest);
             VerbLog(dbuf);
         }
@@ -11874,7 +11874,7 @@ static void addOrder_hook(Character* thisptr, Building* dest, TaskType t,
             s_doorSuppressLogTick = nowDO;
             char obuf[128];
             sprintf_s(obuf, sizeof(obuf),
-                "[WASDCombat] dc_door_addorder_suppressed task=%d", (int)t);
+                "[KenshiFPV] dc_door_addorder_suppressed task=%d", (int)t);
             DebugLog(obuf);
         }
         return;  // swallowed — the order never enters the queue
@@ -11892,7 +11892,7 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
     if (s_dcShutdownInProgress) {
         if (!s_hookBlockLoggedAddJob) {
             s_hookBlockLoggedAddJob = true;
-            DebugLog("[WASDCombat] dc_hooks_blocked_during_loadgame hook=addJob"); }
+            DebugLog("[KenshiFPV] dc_hooks_blocked_during_loadgame hook=addJob"); }
         s_addJobOrig(thisptr, t, subject, shift, addDontClear, location); return; }
 
     // Ground-click MOVE while an inventory window is open: swallow it so the
@@ -11911,7 +11911,7 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
         ULONGLONG nowIJ = GetTickCount64();
         if (nowIJ - s_invJobTick >= 1000) { s_invJobTick = nowIJ;
             char b[120]; sprintf_s(b, sizeof(b),
-                "[WASDCombat] dc_order_suppressed_inventory hook=addJob task=%d", (int)t);
+                "[KenshiFPV] dc_order_suppressed_inventory hook=addJob task=%d", (int)t);
             DebugLog(b); }
         return;
     }
@@ -11934,7 +11934,7 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
                 s_doorSuppressLogTick = nowDJ;
                 char jbuf[128];
                 sprintf_s(jbuf, sizeof(jbuf),
-                    "[WASDCombat] dc_door_addjob_suppressed task=%d", (int)t);
+                    "[KenshiFPV] dc_door_addjob_suppressed task=%d", (int)t);
                 DebugLog(jbuf);
             }
             return;  // swallowed — the job never enters the queue
@@ -11954,17 +11954,17 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
             if (s_healingJobActive)
             {
                 // Already committed — DC has already yielded; do not re-interrupt.
-                DebugLog("[WASDCombat] dc_heal_committed_action_preserved");
+                DebugLog("[KenshiFPV] dc_heal_committed_action_preserved");
             }
             else if (!s_healingJobPending)
             {
-                DebugLog("[WASDCombat] dc_auto_heal_job_detected");
+                DebugLog("[KenshiFPV] dc_auto_heal_job_detected");
                 bool wasdNow = s_wHeld || s_aHeld || s_sHeld || s_dHeld;
                 if (wasdNow)
                 {
                     // Defer: WASD active — preserve locomotion until keys release.
                     s_healingJobPending = true;
-                    DebugLog("[WASDCombat] dc_auto_heal_deferred_due_to_wasd");
+                    DebugLog("[KenshiFPV] dc_auto_heal_deferred_due_to_wasd");
                 }
                 else
                 {
@@ -11980,11 +11980,11 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
                         s_wasdMovementApplied = false;
                         s_prevWasdDir         = Ogre::Vector3::ZERO;
                         dcSnapCancelOrder(s_freeMoveAnchor);   // gated: no bark indoors/locked
-                        DebugLog("[WASDCombat] medical_job_started_anchor");
-                        DebugLog("[WASDCombat] medical_job_movement_zeroed");
+                        DebugLog("[KenshiFPV] medical_job_started_anchor");
+                        DebugLog("[KenshiFPV] medical_job_movement_zeroed");
                     }
-                    DebugLog("[WASDCombat] dc_manual_heal_allowed");
-                    DebugLog("[WASDCombat] healing_action_detected");
+                    DebugLog("[KenshiFPV] dc_manual_heal_allowed");
+                    DebugLog("[KenshiFPV] healing_action_detected");
                 }
             }
         }
@@ -11992,14 +11992,14 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
         if (isAttackJob)
         {
             char buf[128];
-            sprintf_s(buf, sizeof(buf), "[WASDCombat] attack_job_created type=%s", taskTypeName(t));
+            sprintf_s(buf, sizeof(buf), "[KenshiFPV] attack_job_created type=%s", taskTypeName(t));
             DebugLog(buf);
         }
         if (g_log.debugLogging && !isAttackJob && !isMedicalJob)
         {
             char axbuf[128];
             sprintf_s(axbuf, sizeof(axbuf),
-                "[WASDCombat] dc_xp_vanilla_action_allowed skill=%s", taskTypeName(t));
+                "[KenshiFPV] dc_xp_vanilla_action_allowed skill=%s", taskTypeName(t));
             DebugLog(axbuf);
         }
     }
@@ -12010,7 +12010,7 @@ static void addJob_hook(Character* thisptr, TaskType t, RootObject* subject,
 // Native Controls-menu keybind hooks (v1.7, KEP pattern)
 // -----------------------------------------------------------------------
 
-// InputHandler::loadConfig — register Direct Control commands BEFORE the
+// InputHandler::loadConfig — register Kenshi FPV commands BEFORE the
 // original runs so the game's keyboard config applies any user-saved
 // bindings on top of the defaults, and the game persists rebinds itself.
 static bool s_processKeysHookOk = false;  // set at install; native registration
@@ -12084,7 +12084,7 @@ static void saveNativeBindsToIni(const char* reason)
         {
             char ebuf[96];
             sprintf_s(ebuf, sizeof(ebuf),
-                "[WASDCombat] dc_native_bind_save_failed name=%s reason=unbound_or_not_found",
+                "[KenshiFPV] dc_native_bind_save_failed name=%s reason=unbound_or_not_found",
                 DC_CMD_NAMES[i]);
             DebugLog(ebuf);
             continue;
@@ -12094,13 +12094,13 @@ static void saveNativeBindsToIni(const char* reason)
         BOOL ok = WritePrivateProfileStringA("NativeBinds", DC_CMD_NAMES[i], val, path);
         char sbuf[160];
         sprintf_s(sbuf, sizeof(sbuf),
-            "[WASDCombat] dc_native_bind_saved name=%s bound=%d write_ok=%d",
+            "[KenshiFPV] dc_native_bind_saved name=%s bound=%d write_ok=%d",
             DC_CMD_NAMES[i], bound, (int)ok);
         DebugLog(sbuf);
     }
     char rbuf[MAX_PATH + 96];
     sprintf_s(rbuf, sizeof(rbuf),
-        "[WASDCombat] dc_native_binds_saved reason=%s path=%s", reason, path);
+        "[KenshiFPV] dc_native_binds_saved reason=%s path=%s", reason, path);
     DebugLog(rbuf);
 }
 
@@ -12137,7 +12137,7 @@ static void watchNativeBindChanges()
         {
             char cbuf[160];
             sprintf_s(cbuf, sizeof(cbuf),
-                "[WASDCombat] dc_native_bind_change_detected name=%s old=%d new=%d",
+                "[KenshiFPV] dc_native_bind_change_detected name=%s old=%d new=%d",
                 DC_CMD_NAMES[i], s_bindSnapshot[i], cur[i]);
             DebugLog(cbuf);
             s_bindSnapshot[i] = cur[i];
@@ -12163,7 +12163,7 @@ static void applyNativeBindsFromIni(InputHandler* self)
     {
         char mbuf[MAX_PATH + 96];
         sprintf_s(mbuf, sizeof(mbuf),
-            "[WASDCombat] dc_native_binds_migrated old_ver=%d -> v%d (defaults kept) path=%s",
+            "[KenshiFPV] dc_native_binds_migrated old_ver=%d -> v%d (defaults kept) path=%s",
             ver, DC_NATIVE_BIND_FORMAT_VERSION, path);
         DebugLog(mbuf);
         saveNativeBindsToIni("format_migration");   // re-stamp version + correct keycodes
@@ -12186,7 +12186,7 @@ static void applyNativeBindsFromIni(InputHandler* self)
             int after = readBoundKey(DC_CMD_NAMES[i]);
             char abuf[160];
             sprintf_s(abuf, sizeof(abuf),
-                "[WASDCombat] dc_native_bind_applied name=%s ini=%d bound_after=%d%s",
+                "[KenshiFPV] dc_native_bind_applied name=%s ini=%d bound_after=%d%s",
                 DC_CMD_NAMES[i], v, after,
                 (after == v) ? "" : " MISMATCH");
             DebugLog(abuf);
@@ -12195,7 +12195,7 @@ static void applyNativeBindsFromIni(InputHandler* self)
     }
     char cbuf[MAX_PATH + 96];
     sprintf_s(cbuf, sizeof(cbuf),
-        "[WASDCombat] dc_native_binds_applied count=%d path=%s", applied, path);
+        "[KenshiFPV] dc_native_binds_applied count=%d path=%s", applied, path);
     DebugLog(cbuf);
 }
 
@@ -12232,7 +12232,7 @@ static void registerNativeCommands(InputHandler* self)
     {
         // Without the event reader, toggle/speed presses would be lost —
         // stay on the INI/poll fallback entirely.
-        DebugLog("[WASDCombat] dc_native_keybinds_skipped_no_event_reader");
+        DebugLog("[KenshiFPV] dc_native_keybinds_skipped_no_event_reader");
         return;
     }
     // Claim the V/X default ONLY when the user has not rebound the command.
@@ -12247,12 +12247,12 @@ static void registerNativeCommands(InputHandler* self)
     // is used instead (processKeys_hook syncs the anchor's speed to it).
     char rnbuf[128];
     sprintf_s(rnbuf, sizeof(rnbuf),
-        "[WASDCombat] dc_native_register defaults toggle=%s",
+        "[KenshiFPV] dc_native_register defaults toggle=%s",
         (savedToggle > 0) ? "deferred(rebound)" : "V");
     DebugLog(rnbuf);
     applyNativeBindsFromIni(self);       // our INI is the real persistence
     s_nativeCommandsRegistered = true;   // poll-thread toggle/speed stand down
-    DebugLog("[WASDCombat] dc_native_keybinds_registered");
+    DebugLog("[KenshiFPV] dc_native_keybinds_registered");
 }
 
 static void (*s_inputLoadConfigOrig)(InputHandler*);
@@ -12275,7 +12275,7 @@ static void optionsSave_hook(OptionsWindow* self)
 }
 
 // OptionsWindow::create — after the original builds the options UI, find
-// the Controls tab (category 0x19) and append the Direct Control rows.
+// the Controls tab (category 0x19) and append the Kenshi FPV rows.
 // Rebinding then uses the game's own press-a-key flow and conflict
 // handling; nothing custom is drawn.
 static void (*s_optionsCreateOrig)(OptionsWindow*);
@@ -12283,7 +12283,7 @@ static void optionsCreate_hook(OptionsWindow* self)
 {
     s_optionsCreateOrig(self);
 
-    // v1.5: ALL Direct Control rows now live on the mod's own settings page
+    // v1.5: ALL Kenshi FPV rows now live on the mod's own settings page
     // (sliders + checkboxes + keybinds) — see the NATIVE SETTINGS TAB block.
     // The dc_toggle/dc_speed_cycle KeyConfig rows moved there from the
     // Controls tab (user request 2026-09-02); their registration and
@@ -12382,7 +12382,7 @@ static bool verifyPatchSiteBytes(intptr_t addr, const unsigned char* expected,
                   ((const unsigned char*)addr)[i]);
     char buf[224];
     sprintf_s(buf, sizeof(buf),
-        "WASDCombatPlugin: %s RVA hook SKIPPED — patch-site bytes changed (exe updated?), got: %s",
+        "KenshiFPV: %s RVA hook SKIPPED — patch-site bytes changed (exe updated?), got: %s",
         name, hex);
     ErrorLog(buf);
     return false;
@@ -12396,7 +12396,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID)
     if (reason == DLL_PROCESS_ATTACH)
         s_thisModule = hModule;   // for the keybind INI path (DLL directory)
     if (reason == DLL_PROCESS_DETACH)
-        DebugLog("WASDCombatPlugin: unloaded");
+        DebugLog("KenshiFPV: unloaded");
     return TRUE;
 }
 
@@ -12409,16 +12409,16 @@ __declspec(dllexport) void startPlugin()
     // down, mouse look dead).  The first copy to start owns the process-wide
     // mutex; any later copy logs the conflict and installs NOTHING.
     {
-        HANDLE mtx = CreateMutexA(NULL, FALSE, "Local\\WASDCombatPlugin_DirectControl_SingleInstance");
+        HANDLE mtx = CreateMutexA(NULL, FALSE, "Local\\KenshiFPV_DirectControl_SingleInstance");
         if (mtx && GetLastError() == ERROR_ALREADY_EXISTS)
         {
-            ErrorLog("WASDCombatPlugin: ANOTHER COPY of Direct Control is already loaded (two DC mods enabled?) - this copy is disabled. Enable only one.");
+            ErrorLog("KenshiFPV: ANOTHER COPY of Kenshi FPV is already loaded (two DC mods enabled?) - this copy is disabled. Enable only one.");
             CloseHandle(mtx);
             return;
         }
         // (handle intentionally kept for the life of the process)
     }
-    DebugLog("WASDCombatPlugin v1.5.0 — Direct Control: manual combat, aim focus, weapon glint, realistic first person");
+    DebugLog("KenshiFPV v1.5.0 — Kenshi FPV: manual combat, aim focus, weapon glint, realistic first person");
 
     // INI keybinds remain the FALLBACK: loaded unconditionally so the poll
     // thread works from frame one and keeps working if the native command
@@ -12434,7 +12434,7 @@ __declspec(dllexport) void startPlugin()
         intptr_t baseR = (intptr_t)GetModuleHandleA(NULL);
         char rb[320];
         sprintf_s(rb, sizeof(rb),
-            "[WASDCombat] dc_rva base=%p teleport=%llX stopFollowing=%llX startTrack=%llX isSlave=%llX setSlaveAIJob=%llX pmoDefault=%llX checkOrder=%llX addOrder=%llX addJob=%llX",
+            "[KenshiFPV] dc_rva base=%p teleport=%llX stopFollowing=%llX startTrack=%llX isSlave=%llX setSlaveAIJob=%llX pmoDefault=%llX checkOrder=%llX addOrder=%llX addJob=%llX",
             (void*)baseR,
             (unsigned long long)(KenshiLib::GetRealAddress(&CameraClass::teleport) - baseR),
             (unsigned long long)(KenshiLib::GetRealAddress(&CameraClass::stopFollowing) - baseR),
@@ -12451,23 +12451,23 @@ __declspec(dllexport) void startPlugin()
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&InputHandler::loadConfig),
             &inputLoadConfig_hook, &s_inputLoadConfigOrig))
-        ErrorLog("WASDCombatPlugin: InputHandler::loadConfig hook FAILED — using INI keybind fallback");
+        ErrorLog("KenshiFPV: InputHandler::loadConfig hook FAILED — using INI keybind fallback");
     else
-        DebugLog("WASDCombatPlugin: InputHandler::loadConfig hook OK");
+        DebugLog("KenshiFPV: InputHandler::loadConfig hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&OptionsWindow::create),
             &optionsCreate_hook, &s_optionsCreateOrig))
-        ErrorLog("WASDCombatPlugin: OptionsWindow::create hook FAILED — Controls-menu rows unavailable");
+        ErrorLog("KenshiFPV: OptionsWindow::create hook FAILED — Controls-menu rows unavailable");
     else
-        DebugLog("WASDCombatPlugin: OptionsWindow::create hook OK");
+        DebugLog("KenshiFPV: OptionsWindow::create hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&OptionsWindow::saveOptions),
             &optionsSave_hook, &s_optionsSaveOrig))
-        ErrorLog("WASDCombatPlugin: OptionsWindow::saveOptions hook FAILED — rebinds will not persist across restarts");
+        ErrorLog("KenshiFPV: OptionsWindow::saveOptions hook FAILED — rebinds will not persist across restarts");
     else
-        DebugLog("WASDCombatPlugin: saveOptions hook OK");
+        DebugLog("KenshiFPV: saveOptions hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CharacterHuman::_NV_sheatheWeapon),
@@ -12479,26 +12479,26 @@ __declspec(dllexport) void startPlugin()
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&GameWorld::processKeys),
             &processKeys_hook, &s_processKeysOrig))
-        ErrorLog("WASDCombatPlugin: GameWorld::processKeys hook FAILED — using INI keybind fallback");
+        ErrorLog("KenshiFPV: GameWorld::processKeys hook FAILED — using INI keybind fallback");
     else
     {
         s_processKeysHookOk = true;
-        DebugLog("WASDCombatPlugin: processKeys hook OK");
+        DebugLog("KenshiFPV: processKeys hook OK");
     }
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&GameWorld::_NV_mainLoop_GPUSensitiveStuff),
             &mainLoop_hook, &s_mainLoopOrig))
-        ErrorLog("WASDCombatPlugin: mainLoop hook FAILED");
+        ErrorLog("KenshiFPV: mainLoop hook FAILED");
     else
-        DebugLog("WASDCombatPlugin: mainLoop hook OK");
+        DebugLog("KenshiFPV: mainLoop hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CharMovement::_NV_update),
             &charMovUpdate_hook, &s_charMovUpdateOrig))
-        ErrorLog("WASDCombatPlugin: charMovUpdate hook FAILED");
+        ErrorLog("KenshiFPV: charMovUpdate hook FAILED");
     else
-        DebugLog("WASDCombatPlugin: charMovUpdate hook OK");
+        DebugLog("KenshiFPV: charMovUpdate hook OK");
 
     // OTS action camera — drive (runs after the game's camera update, before
     // render) and the RTS-clamp bypass.  If either fails, OTS is unavailable
@@ -12506,56 +12506,56 @@ __declspec(dllexport) void startPlugin()
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CameraClass::update),
             &cameraUpdate_hook, &s_cameraUpdateOrig))
-        ErrorLog("WASDCombatPlugin: CameraClass::update hook FAILED — OTS camera unavailable");
+        ErrorLog("KenshiFPV: CameraClass::update hook FAILED — OTS camera unavailable");
     else
-        DebugLog("WASDCombatPlugin: cameraUpdate hook OK");
+        DebugLog("KenshiFPV: cameraUpdate hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CameraClass::getFacingDirection),
             &getFacing_hook, &s_getFacingOrig))
-        ErrorLog("WASDCombatPlugin: getFacingDirection hook FAILED — FP map arrow may be inverted");
+        ErrorLog("KenshiFPV: getFacingDirection hook FAILED — FP map arrow may be inverted");
     else
-        DebugLog("WASDCombatPlugin: getFacingDirection hook OK");
+        DebugLog("KenshiFPV: getFacingDirection hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CameraClass::restrictPosition),
             &restrictPos_hook, &s_restrictPosOrig))
-        ErrorLog("WASDCombatPlugin: restrictPosition hook FAILED — OTS camera may clamp to floor");
+        ErrorLog("KenshiFPV: restrictPosition hook FAILED — OTS camera may clamp to floor");
     else
-        DebugLog("WASDCombatPlugin: restrictPosition hook OK");
+        DebugLog("KenshiFPV: restrictPosition hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&PlayerInterface::playerControl),
             &playerControl_hook, &s_playerControlOrig))
-        ErrorLog("WASDCombatPlugin: playerControl hook FAILED");
+        ErrorLog("KenshiFPV: playerControl hook FAILED");
     else
     {
         s_fpPlayerControlHookOk = true;
-        DebugLog("WASDCombatPlugin: playerControl hook OK");
+        DebugLog("KenshiFPV: playerControl hook OK");
     }
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&Character::removeJob),
             &removeJob_hook, &s_removeJobOrig))
-        ErrorLog("WASDCombatPlugin: removeJob hook FAILED");
+        ErrorLog("KenshiFPV: removeJob hook FAILED");
     else
-        DebugLog("WASDCombatPlugin: removeJob hook OK");
+        DebugLog("KenshiFPV: removeJob hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&Character::addJob),
             &addJob_hook, &s_addJobOrig))
-        ErrorLog("WASDCombatPlugin: addJob hook FAILED");
+        ErrorLog("KenshiFPV: addJob hook FAILED");
     else
-        DebugLog("WASDCombatPlugin: addJob hook OK");
+        DebugLog("KenshiFPV: addJob hook OK");
 
     // addOrder — door suppression on the player-order channel while the
     // post-WASD hold is active.
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&Character::addOrder),
             &addOrder_hook, &s_addOrderOrig))
-        ErrorLog("WASDCombatPlugin: addOrder hook FAILED — door suppression partial (addJob only)");
+        ErrorLog("KenshiFPV: addOrder hook FAILED — door suppression partial (addJob only)");
     else
-        DebugLog("WASDCombatPlugin: addOrder hook OK");
+        DebugLog("KenshiFPV: addOrder hook OK");
 
     // PlayerInterface::playerMove — NOT INSTALLED (2026-08-05, crash-dump
     // verified).  RVA 0x7F95F0 was derived from the pre-2026-06-21 RE_Kenshi
@@ -12575,64 +12575,64 @@ __declspec(dllexport) void startPlugin()
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CombatClass::_NV_go),
             &combatGo_hook, &s_combatGoOrig))
-        ErrorLog("WASDCombatPlugin: combatGo hook FAILED — passive-combat model inactive");
+        ErrorLog("KenshiFPV: combatGo hook FAILED — passive-combat model inactive");
     else
-        DebugLog("WASDCombatPlugin: combatGo hook OK");
+        DebugLog("KenshiFPV: combatGo hook OK");
 
     // _iHitYouAreYouHit - perfect-block verdict (Build 4).  Header-declared,
     // resolved via GetRealAddress like every other hook here (no raw RVA).
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CombatClass::_iHitYouAreYouHit),
             &iHitYouAreYouHit_hook, &s_iHitOrig))
-        ErrorLog("WASDCombatPlugin: iHitYouAreYouHit hook FAILED - perfect block inactive");
+        ErrorLog("KenshiFPV: iHitYouAreYouHit hook FAILED - perfect block inactive");
     else
-        DebugLog("WASDCombatPlugin: iHitYouAreYouHit hook OK");
+        DebugLog("KenshiFPV: iHitYouAreYouHit hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CharStats::getDodge),
             &getDodge_hook, &s_getDodgeOrig))
-        ErrorLog("WASDCombatPlugin: getDodge hook FAILED - dodge skill bonus inactive");
+        ErrorLog("KenshiFPV: getDodge hook FAILED - dodge skill bonus inactive");
     else
-        DebugLog("WASDCombatPlugin: getDodge hook OK");
+        DebugLog("KenshiFPV: getDodge hook OK");
 
     // AttackState::_NV_initialise - manual-attack mode denies the AI's own swings.
     {
         intptr_t ai = dcResolveKenshiLibExport("?_NV_initialise@AttackState@@QEAA_NXZ");
         if (!ai)
-            ErrorLog("WASDCombatPlugin: AttackState::_NV_initialise export not found - manual attack mode cannot silence AI attacks");
+            ErrorLog("KenshiFPV: AttackState::_NV_initialise export not found - manual attack mode cannot silence AI attacks");
         else if (KenshiLib::SUCCESS != KenshiLib::AddHook(ai, &attackInit_hook, &s_attackInitOrig))
-            ErrorLog("WASDCombatPlugin: AttackState::_NV_initialise hook FAILED - manual attack mode cannot silence AI attacks");
+            ErrorLog("KenshiFPV: AttackState::_NV_initialise hook FAILED - manual attack mode cannot silence AI attacks");
         else
-            DebugLog("WASDCombatPlugin: AttackState::_NV_initialise hook OK");
+            DebugLog("KenshiFPV: AttackState::_NV_initialise hook OK");
     }
     // Focus: the AI's target / threat queries answer with the lock.
     {
         intptr_t cat = dcResolveKenshiLibExport("?chooseAttackTarget@CombatClassAI@@QEAAPEAVCharacter@@XZ");
         if (!cat)
-            ErrorLog("WASDCombatPlugin: CombatClassAI::chooseAttackTarget export not found - focus cannot pin the AI target");
+            ErrorLog("KenshiFPV: CombatClassAI::chooseAttackTarget export not found - focus cannot pin the AI target");
         else if (KenshiLib::SUCCESS != KenshiLib::AddHook(cat, &chooseAttackTarget_hook, &s_chooseAttackTargetOrig))
-            ErrorLog("WASDCombatPlugin: chooseAttackTarget hook FAILED - focus cannot pin the AI target");
+            ErrorLog("KenshiFPV: chooseAttackTarget hook FAILED - focus cannot pin the AI target");
         else
-            DebugLog("WASDCombatPlugin: chooseAttackTarget hook OK");
+            DebugLog("KenshiFPV: chooseAttackTarget hook OK");
     }
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&Character::attackingYou),
             &attackingYou_hook, &s_attackingYouOrig))
-        ErrorLog("WASDCombatPlugin: attackingYou hook FAILED - weapon glint off");
+        ErrorLog("KenshiFPV: attackingYou hook FAILED - weapon glint off");
     else
-        DebugLog("WASDCombatPlugin: attackingYou hook OK");
+        DebugLog("KenshiFPV: attackingYou hook OK");
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&CharStats::chooseBlock),
             &chooseBlock_hook, &s_chooseBlockOrig))
-        ErrorLog("WASDCombatPlugin: chooseBlock hook FAILED - manual attack mode cannot silence AI blocks");
+        ErrorLog("KenshiFPV: chooseBlock hook FAILED - manual attack mode cannot silence AI blocks");
     else
-        DebugLog("WASDCombatPlugin: chooseBlock hook OK");
+        DebugLog("KenshiFPV: chooseBlock hook OK");
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(DcRobResult<DcSetCombatStateTag>::ptr),
             &setCombatState_hook, &s_setCombatStateOrig))
-        ErrorLog("WASDCombatPlugin: setCombatState hook FAILED - manual attack mode second choke point inactive");
+        ErrorLog("KenshiFPV: setCombatState hook FAILED - manual attack mode second choke point inactive");
     else
-        DebugLog("WASDCombatPlugin: setCombatState hook OK");
+        DebugLog("KenshiFPV: setCombatState hook OK");
 
     // initCombatMode and youKnowImAttacking hooks remain removed — DC does not
     // block combat ENTRY or attack notifications; only the per-frame go() decision
@@ -12652,15 +12652,15 @@ __declspec(dllexport) void startPlugin()
             "?resetToDefaultPointer@PointerManager@MyGUI@@QEAAXXZ") : nullptr;
         if (pSet && KenshiLib::SUCCESS == KenshiLib::AddHook(
                 pSet, &xhSetPointer_hook, (void**)&s_xhSetPtrOrig))
-            DebugLog("WASDCombatPlugin: PointerManager::setPointer hook OK");
+            DebugLog("KenshiFPV: PointerManager::setPointer hook OK");
         else
-            ErrorLog("WASDCombatPlugin: PointerManager::setPointer hook FAILED — crosshair indicator inactive");
+            ErrorLog("KenshiFPV: PointerManager::setPointer hook FAILED — crosshair indicator inactive");
         if (pSetW && KenshiLib::SUCCESS == KenshiLib::AddHook(
                 pSetW, &xhSetPointerW_hook, (void**)&s_xhSetPtrWOrig))
-            DebugLog("WASDCombatPlugin: PointerManager::setPointer(owner) hook OK");
+            DebugLog("KenshiFPV: PointerManager::setPointer(owner) hook OK");
         if (pRst && KenshiLib::SUCCESS == KenshiLib::AddHook(
                 pRst, &xhResetPointer_hook, (void**)&s_xhResetOrig))
-            DebugLog("WASDCombatPlugin: PointerManager::resetToDefaultPointer hook OK");
+            DebugLog("KenshiFPV: PointerManager::resetToDefaultPointer hook OK");
     }
 
     // showTradeWindow — NOT INSTALLED (2026-08-05, same stale-RVA disease as
@@ -12678,12 +12678,12 @@ __declspec(dllexport) void startPlugin()
     if (!h)
     {
         char buf[64];
-        sprintf_s(buf, sizeof(buf), "WASDCombatPlugin: poll thread FAILED err=%lu", GetLastError());
+        sprintf_s(buf, sizeof(buf), "KenshiFPV: poll thread FAILED err=%lu", GetLastError());
         ErrorLog(buf);
     }
     else
     {
         CloseHandle(h);
-        DebugLog("WASDCombatPlugin: poll thread OK");
+        DebugLog("KenshiFPV: poll thread OK");
     }
 }

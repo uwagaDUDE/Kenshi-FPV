@@ -1,5 +1,5 @@
 ================================================================
-  DIRECT CONTROL FOR KENSHI               v1.5.0
+  KENSHI FPV               v1.5.0
 ================================================================
 
 Full WASD movement for your selected character. Press V, move with
@@ -22,6 +22,8 @@ losing any of Kenshi's charm.
 
 LINKS
 -----
+  Kenshi FPV source : https://github.com/uwagaDUDE/Kenshi-FPV
+  Based on Direct Control v1.5.0 by smokefoolius (GPL-3.0):
   Steam Workshop : https://steamcommunity.com/sharedfiles/filedetails/?id=3737240806
   Nexus Mods     : https://www.nexusmods.com/kenshi/mods/2017?tab=description
   GitHub         : https://github.com/smokefoolius/Kenshi-Direct-Control
@@ -29,13 +31,13 @@ LINKS
 
 CONTROLS
 --------
-  V          Toggle Direct Control on / off
+  V          Toggle Kenshi FPV on / off
   W A S D    Move (camera-relative)
   X          Cycle speed (Walk / Jog / Run)
   G          Hand control to the character under the cursor
   Dbl-click  Switch control via a squad portrait
 
-  P          Toggle first-person view (while Direct Control is on)
+  P          Toggle first-person view (while Kenshi FPV is on)
   CTRL       Toggle the third-person action camera (over-the-
              shoulder view with a centered crosshair)
   H          Swap the camera to the other shoulder
@@ -50,7 +52,7 @@ CONTROLS
   Right-click an enemy (in combat) to make them your target at any
   distance.
 
-  Every key can be changed in-game: Options > Direct Control.
+  Every key can be changed in-game: Options > Kenshi FPV.
 
 
 FEATURES
@@ -116,7 +118,7 @@ FEATURES
     to block, dodge or counter. Works in every camera view.
 
   First-person view   (press P)
-    While Direct Control is on, press P to drop into a true first-
+    While Kenshi FPV is on, press P to drop into a true first-
     person camera at your character's eyes. Look around with the
     mouse and move with WASD; your own body and arms stay in view
     as you run, fight, block, and heal for a full first-person
@@ -176,16 +178,16 @@ FEATURES
 
   In-game settings
     Everything is configurable from inside the game: open Options
-    and find the "Direct Control" tab. Keys first, then settings
+    and find the "Kenshi FPV" tab. Keys first, then settings
     grouped by mode - movement, manual combat, third person, first
     person - each with a plain description. Changes apply instantly
     and save on their own. (The config file still works if you
     prefer editing text.)
 
   Per-character control
-    Direct Control follows your selected character; switch any time
+    Kenshi FPV follows your selected character; switch any time
     with G or a double-click. If your only conscious character is
-    knocked out, Direct Control switches itself off; press V again
+    knocked out, Kenshi FPV switches itself off; press V again
     once they wake.
 
 
@@ -229,12 +231,12 @@ WHAT'S NEW IN 1.5.0
   - The settings tab is reorganised by mode with a plain
     description for every row. Settings-tab keybinds are grouped:
     movement, camera, manual combat.
-  - If your only conscious character is knocked out, Direct Control
+  - If your only conscious character is knocked out, Kenshi FPV
     switches itself off (press V once they wake).
   - Fixed: a held heal job could make the character keep walking
     for a second after you let go of the movement keys.
-  - Fixed: F2 (and any key sharing a slot with a Direct Control
-    key) stopped working while Direct Control was on.
+  - Fixed: F2 (and any key sharing a slot with a Kenshi FPV
+    key) stopped working while Kenshi FPV was on.
   - Fixed: the 180-degree spin some characters did on a stop.
   - Fixed: two copies of the mod loaded at once (for example the
     Workshop release next to a manual install) scrambled the first-
@@ -256,7 +258,7 @@ WHAT'S NEW IN 1.4.1
     Character Highlight mod. Grab the "Character Highlight
     Compatibility Patch" from the downloads: it is a small separate
     mod - enable it and put it LAST in your load order, below both
-    Direct Control and Character Highlight.
+    Kenshi FPV and Character Highlight.
   - Third person: area sounds follow your character again; exiting
     the camera after a long trip no longer flips the view.
   - First person: hills no longer sink the camera into your armor.
@@ -274,7 +276,7 @@ WHAT'S NEW IN 1.4.0
     and camera defaults retuned for the headless view.
 
 
-CONFIG  (WASDCombatPlugin.ini in the mod folder)
+CONFIG  (KenshiFPV.ini in the mod folder)
 ------------------------------------------------
   Everything below is easier to change in-game: Options > Direct
   Control. The file is for hand-editing.
@@ -349,12 +351,12 @@ CONFIG  (WASDCombatPlugin.ini in the mod folder)
 INSTALLATION
 ------------
   1. Install RE_Kenshi (required mod loader).
-  2. Copy the "WASDCombatPlugin" folder into:  Kenshi/mods/
-     so you have:  Kenshi/mods/WASDCombatPlugin/WASDCombatPlugin.dll
+  2. Copy the "KenshiFPV" folder into:  Kenshi/mods/
+     so you have:  Kenshi/mods/KenshiFPV/KenshiFPV.dll
      (keep the included "materials" subfolder - it carries the
      first-person head-hiding shader).
   3. Launch the game. RE_Kenshi loads the plugin automatically.
-  4. Enable ONLY ONE copy of Direct Control. If you have both the
+  4. Enable ONLY ONE copy of Kenshi FPV. If you have both the
      Workshop item and a manual install, untick one - the mod
      refuses to load twice and says so in RE_Kenshi_log.txt.
 
@@ -387,7 +389,7 @@ COMPATIBILITY & NOTES
     block-mode defence bonus while you hold Block.
   - A perfect block only covers hits from the front. Dodges cover
     every direction.
-  - Direct Control drives one character at a time - the selected
+  - Kenshi FPV drives one character at a time - the selected
     one. Other squad members follow their normal orders.
   - With manual combat off you cannot attack while actively moving
     - stop, and the AI fights on its own.
@@ -406,5 +408,5 @@ COMPATIBILITY & NOTES
     back).
 
 ================================================================
-  Developed as "WASDCombatPlugin" using the RE_Kenshi SDK.
+  Developed as "KenshiFPV" using the RE_Kenshi SDK.
 ================================================================
