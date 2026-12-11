@@ -4789,22 +4789,16 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
     bool strafeGrace = (GetTickCount64() - s_wasdLastHeldMs) < FP_STRAFE_GRACE_MS;
     if (s_frameWasdHeld || (fpMoving && strafeGrace))
     {
-        // BODY FACES TRAVEL (user re-design 2026-08-24; replaces the old
-        // body-faces-VIEW coupling).  While WASD drives, the body turns toward
-        // the actual MOVEMENT heading; the camera looks anywhere freely.  Two
-        // wins: (1) the enemy AI reads the anchor's FACING — the old view
-        // coupling meant fleeing while looking backward pointed the body AT the
-        // pursuers, which Kenshi's combat AI treats as a squared-up combatant
-        // (ring-hold + jitter at range instead of run-down-and-attack; field
-        // repro 2026-08-24).  Facing the travel direction reads as a genuine
-        // fleeing back, and pursuit/attacks behave identically no matter where
-        // the player looks.  (2) No more moonwalk: the walk cycle faces the way
-        // the body moves.  WASD INPUT stays camera-relative (mapped elsewhere);
-        // this is facing only.  On release, s_prevWasdDir zeroes and targetYaw
-        // holds the last body yaw through the strafe grace — no snap.
-        float targetYaw = s_fpBodyYaw;
-        if (s_prevWasdDir.squaredLength() > 0.0001f)
-            targetYaw = atan2f(-s_prevWasdDir.x, -s_prevWasdDir.z);
+        // BODY FACES THE CURSOR (user override 2026-12-11, replacing the
+        // 2026-08-24 body-faces-travel design): while WASD drives, the body
+        // turns toward the VIEW yaw at ANY angle — vanilla's attack zone is
+        // computed from body facing, so hits were landing where the body
+        // pointed (travel direction), not where the crosshair was, and
+        // targets at the cursor missed.  Strafe/backpedal now slide facing
+        // the view (classic FPS); the known tradeoff is the enemy AI reads
+        // a squared-up facing when fleeing while looking back — aim
+        // accuracy wins per user call.  WASD input stays camera-relative.
+        float targetYaw = s_fpYaw;
         float dyaw = targetYaw - s_fpBodyYaw;
         while (dyaw >  3.14159265f) dyaw -= 6.28318531f;
         while (dyaw < -3.14159265f) dyaw += 6.28318531f;
@@ -4855,11 +4849,12 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
             while (delta < -3.14159265f) delta += 6.28318531f;
             if (delta > s_fpNeckLimitRad || delta < -s_fpNeckLimitRad)
             {
+                // Body ALWAYS faces the cursor (user req 2026-12-11): turn
+                // the body fully to the view instead of clamping the view
+                // to the neck limit — at any angle the attack zone (body
+                // facing) matches the crosshair.
                 mvFP->direction =
                     Ogre::Vector3(-sinf(s_fpYaw), 0.0f, -cosf(s_fpYaw));
-                s_fpYaw = bodyYaw
-                        + (delta > 0.0f ?  s_fpNeckLimitRad
-                                        : -s_fpNeckLimitRad);
                 bodyYaw = s_fpYaw;
             }
             // Keep the smoothed body yaw synced to the resting facing so the next
