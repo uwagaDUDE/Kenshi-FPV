@@ -1155,6 +1155,11 @@ static const float FP_BONE_SMOOTH  = 0.45f;  // per-frame height lerp (damps str
 // OUTSIDE the head mesh in every look direction (forward/side/back), so the
 // remnant can never fill the screen; user ForwardOffset above the floor wins.
 static const float FP_EYE_MIN_FORWARD = 2.2f;
+// Movement-start impulse (user tune 2026-12-11): on the frame movement
+// starts, the eye gets +10% forward/up offset which then decays smoothly
+// back to the tuned position (tau ~250 ms, gone by ~2 s).
+static bool          s_fpWasMoving        = false;
+static ULONGLONG     s_fpMoveBoostStartMs = 0;
 
 // -----------------------------------------------------------------------
 // Native Controls-menu keybinds (v1.7.3) — TOGGLE + SPEED ONLY.
@@ -4573,6 +4578,8 @@ static void enterFirstPerson()
     s_fpEnemyNearestDist = -1.0f;
     s_fpLastStreamValid = false;    // force a streaming teleport on the first FP frame
     s_fpBodyYaw         = s_fpYaw;   // body starts aligned with the opening view
+    s_fpWasMoving       = false;
+    s_fpMoveBoostStartMs = 0;
     s_fpHeadSmoothValid = false;
     s_fpBoneLogged      = false;
     s_firstPersonActive = true;
@@ -5097,7 +5104,27 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
         eye += viewFwdH * (fwdC0 * 0.15f);
         float fwdC = fwdC0 * 1.15f;
         if (fwdC < FP_EYE_MIN_FORWARD)
+        {
             eye += viewFwdH * (FP_EYE_MIN_FORWARD - fwdC);
+            fwdC = FP_EYE_MIN_FORWARD;
+        }
+        // Movement-start impulse: +10% offset on the rising edge of
+        // movement, exponentially decaying back to the tuned position.
+        ULONGLONG nowBoost = GetTickCount64();
+        if (fpMoving && !s_fpWasMoving) s_fpMoveBoostStartMs = nowBoost;
+        s_fpWasMoving = fpMoving;
+        if (fpMoving && s_fpMoveBoostStartMs != 0)
+        {
+            float elB = (float)(nowBoost - s_fpMoveBoostStartMs);
+            if (elB < 2000.0f)
+            {
+                float boost = 1.0f + 0.10f * expf(-elB * 0.004f);
+                eye.y += (eye.y - bodyRootE.y) * (boost - 1.0f);
+                eye += viewFwdH * (fwdC * (boost - 1.0f));
+            }
+            else
+                s_fpMoveBoostStartMs = 0;
+        }
     }
 
     if (s_fpNode)
@@ -8146,6 +8173,27 @@ static AnimationData* fpFindInAnimList(AnimsListsManager::AnimList* list, const 
         AnimationData* a = *it;
         if (a && (a->dataName == name || a->animName == name)) return a;
     }
+    // allAnims keys are not necessarily the technique animation string
+    // (field: master attacks==0 and find() misses) — scan the VALUES by the
+    // clips' own dataName/animName before giving up.
+    for (auto it = list->allAnims.begin(); it != list->allAnims.end(); ++it)
+    {
+        AnimationData* a = it->second;
+        if (a && (a->dataName == name || a->animName == name)) return a;
+    }
+    return nullptr;
+}
+
+static AnimationData* fpFirstCombatAnim(AnimsListsManager::AnimList* list)
+{
+    if (!list) return nullptr;
+    for (auto it = list->attacks.begin(); it != list->attacks.end(); ++it)
+        if (*it) return *it;
+    for (auto it = list->allAnims.begin(); it != list->allAnims.end(); ++it)
+    {
+        AnimationData* a = it->second;
+        if (a && a->isCombatMode == YesNoMaybe::YES) return a;
+    }
     return nullptr;
 }
 
@@ -8175,10 +8223,22 @@ static unsigned fpMasterAttackCount()
     return list ? (unsigned)list->attacks.size() : 0u;
 }
 
+static unsigned fpMasterAllCount()
+{
+    AnimsListsManager* mgr = AnimsListsManager::getSingleton();
+    if (!mgr) return 0;
+    AnimsListsManager::AnimList* list = mgr->getCharacterList();
+    return list ? (unsigned)list->allAnims.size() : 0u;
+}
+
 static AnimationData* fpResolveAnimData(AnimationClass* animation, const std::string& name)
 {
     if (!animation || name.empty()) return nullptr;
     AnimationData* clip = animation->getAnimationData(name);
+    if (clip) return clip;
+    // Technique strings ("bigchopv2", "heavy swing") are Ogre animation
+    // names on the skeleton; the ByOgreName resolver indexes those.
+    clip = animation->getAnimationDataByOgreName(name);
     if (clip) return clip;
     return fpFindAttackAnim(animation, name);
 }
@@ -8209,20 +8269,17 @@ static bool fpStartPose(Character* character, AnimationClass* animation,
     {
         AnimsListsManager* mgrFB = AnimsListsManager::getSingleton();
         AnimsListsManager::AnimList* masterFB = mgrFB ? mgrFB->getCharacterList() : nullptr;
-        if (masterFB && masterFB->attacks.size() > 0)
-        {
-            clip = *masterFB->attacks.begin();
-            if (clip) stored = clip->dataName;
-            if (clip) DebugLog("[FPV] air swing fell back to first master attack anim");
-        }
+        clip = fpFirstCombatAnim(masterFB);
+        if (clip) stored = clip->dataName;
+        if (clip) DebugLog("[FPV] air swing fell back to first master attack anim");
     }
     if (!clip)
     {
         char b[192];
         sprintf_s(b, sizeof(b),
-            "[FPV] pose_no_anim anim=%s attacks=%u master=%u guard=%d",
+            "[FPV] pose_no_anim anim=%s attacks=%u master=%u masterAll=%u guard=%d",
             technique->animation.c_str(), attacksL ? (unsigned)attacksL->size() : 0u,
-            fpMasterAttackCount(), guard ? 1 : 0);
+            fpMasterAttackCount(), fpMasterAllCount(), guard ? 1 : 0);
         DebugLog(b);
         return false;
     }
