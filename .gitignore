@@ -427,3 +427,26 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# --- Kenshi FPV local workspace (never versioned) ---
+# Portable toolchains / SDKs / loader used only to build locally
+build-fpv/
+sdk71-parts/
+sdk71-portable/
+sdk71-extracted/
+vc100-extracted/
+vc100-parts/
+vc100-portable/
+vc100-portable-x86/
+vc100-sp1.exe
+vc100-*.log
+toolchain-download/
+loader/
+# Downloaded archives and built binaries
+*.zip
+*.dll
+*.exp
+# Local backups / snapshots / throwaway configs
+Workshop-original.ini
+FPV-before-*.ini
+mods-original.cfg

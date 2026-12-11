@@ -4,19 +4,25 @@
 #include <kenshi/PlayerInterface.h>
 #include <kenshi/InputHandler.h>
 #include <kenshi/Character.h>
+#include <kenshi/CharacterHuman.h>
+#include <kenshi/Gear.h>
+#include <kenshi/Inventory.h>
+#include <kenshi/MedicalSystem.h>
+#include <kenshi/Faction.h>
 #include <kenshi/CharBody.h>
 #include <kenshi/Tasker.h>
 #include <kenshi/CharMovement.h>
 #include <kenshi/util/UtilityT.h>       // traceNoActors — detached OTS camera collision
 #include <kenshi/CharStats.h>
-#include <kenshi/CombatClass.h>
-#include <kenshi/CombatTechniqueData.h>  // manual dodge: isDodge technique filter
+#include <kenshi/combat/CombatClass.h>
+#include <kenshi/combat/CombatTechniqueData.h>  // manual dodge: isDodge technique filter
 #include <kenshi/CameraClass.h>
 #include <kenshi/Globals.h>
 #include <kenshi/OptionsHolder.h>
 #include <kenshi/Enums.h>
 #include <kenshi/gui/ForgottenGUI.h>
 #include <kenshi/gui/MainBarGUI.h>
+#include <kenshi/gui/PortraitManager.h>
 #include <kenshi/gui/OrdersPanel.h>
 #include <kenshi/gui/OptionsWindow.h>
 #include <kenshi/gui/DatapanelGUI.h>
@@ -26,6 +32,7 @@
 #include <ogre/OgreEntity.h>
 #include <ogre/OgreSubEntity.h>         // FP head hidden-parts mask
 #include <ogre/OgreMaterial.h>          // FP head hidden-parts mask
+#include <ogre/OgreMaterialManager.h>
 #include <ogre/OgreTechnique.h>         // FP head hidden-parts mask
 #include <ogre/OgrePass.h>              // FP head hidden-parts mask
 #include <ogre/OgreGpuProgramParams.h>  // FP head hidden-parts mask
@@ -34,6 +41,8 @@
 #include <kenshi/Appearance.h>              // AppearanceBase (head/hair hide, skeleton)
 #include <kenshi/Town.h>                    // TownBase::withinBordersRange (slave camp bounds)
 #include <kenshi/Building/Building.h>      // Building::hasInterior (FP floor cutaway gate)
+#include <kenshi/Building/DoorStuff.h>
+#include <kenshi/Animation/AnimationClass.h>
 #include <core/Functions.h>
 
 #define WIN32_LEAN_AND_MEAN
@@ -247,6 +256,19 @@ static bool           s_xhWasWant = false;   // want last frame (return-to-cente
 // changed).  So we hook the MyGUIEngine_x64.dll exports themselves —
 // record-and-forward only, never alter the call.
 static std::string    s_xhPtrName("arrow");
+static bool s_fpPlayerControlHookOk = false;
+static volatile bool s_fpWorldControls = false;
+
+static const wchar_t* fpInteractionCaption()
+{
+    if (s_xhPtrName == "talk" || s_xhPtrName == "s_talk") return L"E  \u2014 \u041f\u043e\u0433\u043e\u0432\u043e\u0440\u0438\u0442\u044c";
+    if (s_xhPtrName == "door" || s_xhPtrName == "door_escape") return L"E  \u2014 \u0414\u0432\u0435\u0440\u044c";
+    if (s_xhPtrName == "search" || s_xhPtrName == "scavenge") return L"E  \u2014 \u041e\u0431\u044b\u0441\u043a\u0430\u0442\u044c";
+    if (s_xhPtrName == "pick_item") return L"E  \u2014 \u041f\u043e\u0434\u043e\u0431\u0440\u0430\u0442\u044c";
+    if (s_xhPtrName == "use" || s_xhPtrName == "lock" || s_xhPtrName == "lockpick")
+        return L"E  \u2014 \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435";
+    return nullptr;
+}
 static void dcNotePointerName(const std::string& _name) { s_xhPtrName = _name; }
 static bool dcPointerIsContextual()
 {
@@ -859,6 +881,7 @@ static bool  s_firstPersonActive   = false;  // detached cam is in first-person 
 // re-entered after the scene rebuilds; cleared only on P-off, DC-off (V), new game, or
 // hard teardown.  Fixes "FP disables when loading between chunks" (user 2026-07-29).
 static bool  s_userWantsFP         = false;
+static hand s_fpDrawnOwner;
 static volatile bool s_fpToggleRequested = false;  // P-key edge -> consumed on game thread
 static bool  s_fpSuspendedForInv   = false;  // FP paused while the inventory face-cam runs
 static float s_fpSensitivityFP     = 1.0f;   // [FirstPerson] Sensitivity (mouse-look scale)
@@ -1076,6 +1099,7 @@ static float s_fpEnemyNearClip      = 0.10f;  // [FirstPerson] EnemyNearClip —
 static float s_fpDownNearClip       = 0.05f;  // [FirstPerson] DownNearClip
 static float s_fpDownNearSmooth     = 0.0f;   // runtime 0..1 blend toward the down near plane
 static bool  s_fpBodySolidInside    = true;   // [FirstPerson] BodySolidInside
+static bool  s_fpHideVolumetricClouds = false;
 static const int FP_BODY_SUB_MAX    = 48;
 static Ogre::CullingMode       s_fpBodyCullSaved[FP_BODY_SUB_MAX];
 static Ogre::ManualCullingMode s_fpBodyManualSaved[FP_BODY_SUB_MAX];
@@ -1532,7 +1556,10 @@ static void loadFirstPersonConfig(const char* path)
     float dnc = (float)atof(fb);
     if (dnc < 0.02f) dnc = 0.02f;  if (dnc > 2.0f) dnc = 2.0f;
     s_fpDownNearClip = dnc;
-    s_fpBodySolidInside = GetPrivateProfileIntA("FirstPerson", "BodySolidInside", 1, path) != 0;
+    // Double-sided skin exposes interior faces when the eye crosses the arm.
+    s_fpBodySolidInside = false;
+    s_fpHideVolumetricClouds =
+        GetPrivateProfileIntA("FirstPerson", "HideVolumetricClouds", 0, path) != 0;
     // Below-floor reveal (0 = legacy character-based reveal only).
     s_fpFloorRevealBelow = GetPrivateProfileIntA("FirstPerson", "FloorRevealBelow", 1, path) != 0;
 }
@@ -2489,6 +2516,8 @@ static DWORD WINAPI PollThread(LPVOID)
                 && (role == KR_TOGGLE || role == KR_SPEED))
                 continue;
             bool down = (GetAsyncKeyState(s_bindVk[role]) & 0x8000) != 0;
+            if (role == KR_BLOCK && s_fpWorldControls)
+                down = down || (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
             if (down == s_keys[i].prev) continue;
             s_keys[i].prev = down;
             bool wasWasd = s_wHeld || s_aHeld || s_sHeld || s_dHeld;
@@ -2519,7 +2548,7 @@ static DWORD WINAPI PollThread(LPVOID)
         // RMB press edge — earliest player-click signal (see global note).
         {
             bool rmbDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
-            if (rmbDown && !s_rmbPrev)
+            if (rmbDown && !s_rmbPrev && !s_fpWorldControls)
             {
                 s_rmbPressedEdge = true;
                 s_rmbAimPressMs  = GetTickCount64();   // right-click focus (manual combat)
@@ -2534,7 +2563,7 @@ static DWORD WINAPI PollThread(LPVOID)
         // double-click timestamp.
         {
             bool lmbDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-            if (lmbDown && !s_lmbPrev)
+            if (lmbDown && !s_lmbPrev && !(s_fpWorldControls && s_manualAttackOn))
             {
                 ULONGLONG nowLB = GetTickCount64();
                 if (s_lastLmbDownMs > 0
@@ -2556,7 +2585,12 @@ static DWORD WINAPI PollThread(LPVOID)
             // (CTRL+click to move stacks in trade/inventory); flipping the crosshair
             // toggle there corrupts it (field 2026-06-21).
             if (ctrlDown && !s_ctrlPrevPoll && s_mode == MODE_FREE_MOVE && !s_camRotateUiOpen)
-                s_camRotateToggle = !s_camRotateToggle;
+            {
+                if (s_firstPersonActive)
+                    s_sneakToggleRequested = true;
+                else
+                    s_camRotateToggle = !s_camRotateToggle;
+            }
             s_ctrlPrevPoll = ctrlDown;
         }
     }
@@ -2829,6 +2863,7 @@ static int        s_retreatSessionCacheCount = 0;
 static void otsRestoreNames();   // fwd decl — defined with the OTS camera code
 static void clearAllState()
 {
+    s_fpDrawnOwner = hand();
     s_mode              = MODE_VANILLA;
     s_wHeld             = false;
     s_aHeld             = false;
@@ -3086,10 +3121,17 @@ static bool computeWASDDirection(bool bW, bool bA, bool bS, bool bD, Ogre::Vecto
 // extra hard clamp while chained/shackled so the Rebirth shackle escape is a shuffle.
 // The turn-responsiveness boost still applies briefly on direction changes for snappy
 // turns.  Cap off (WasdSpeedCap=false) → the old uncapped limit.
+static bool fpWalkHeld()
+{
+    return s_firstPersonActive && !s_camRotateUiOpen && isKenshiForeground()
+        && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+}
+
 static float wasdMoveLimit(bool turning)
 {
     const float turnBoost = turning ? g_loco.wasdTurnResponsiveness : 1.0f;
-    if (!s_settingWasdSpeedCap || !s_freeMoveAnchor)
+    const bool walking = fpWalkHeld() && s_freeMoveAnchor && s_freeMoveAnchor->movement;
+    if ((!s_settingWasdSpeedCap && !walking) || !s_freeMoveAnchor)
         return 99.0f * g_loco.wasdAccelerationMultiplier * turnBoost;
 
     float legit = 99.0f;
@@ -3114,6 +3156,11 @@ static float wasdMoveLimit(bool turning)
     {
         float sneakMax = st->calculateMaxStealthSpeed();
         if (sneakMax > 0.1f && sneakMax < legit) legit = sneakMax;
+    }
+    if (walking)
+    {
+        const float walkSpeed = s_freeMoveAnchor->movement->walkSpeed;
+        return walkSpeed > 0.0f && walkSpeed < legit ? walkSpeed : legit;
     }
     legit *= s_settingWasdSpeedMult;
 
@@ -3154,7 +3201,7 @@ static bool applyPlayerMovement(bool bW, bool bA, bool bS, bool bD)
     float limit     = wasdMoveLimit(turning);
 
     mv->halt();
-    mv->setDesiredSpeed(mv->speedOrders);
+    mv->setDesiredSpeed(fpWalkHeld() ? WALK : mv->speedOrders);
     mv->setDirectMovement(move, limit);
     s_prevWasdDir = move;
     return true;
@@ -4493,7 +4540,7 @@ static void enterFirstPerson()
     // decisive A/B — the clip acting alone on a full-size, unshrunk head.
     if (s_fpHideHead || s_fpHeadPixelHide)
         fpSetHeadMask(true);
-    DebugLog("[WASDCombat] dc_fp_entered");
+    DebugLog("[WASDCombat] dc_fp_entered stable-arm-clip");
 }
 
 // fpDriveFrame — the per-frame first-person drive, called from cameraUpdate_hook
@@ -5105,9 +5152,19 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
 // "Manual Attack" HUD label: a small fixed text box (no fade) shown while the
 // mode is on.  Kenshi's own small standard text skin; top centre, out of the
 // way of the orders panel and the portraits.
+static bool fpTraceInteraction(physHit& hit);
+
 static void manualAttackHudUpdate()
 {
-    bool want = s_manualAttackOn && s_mode == MODE_FREE_MOVE && !s_loadGuardActive;
+    const bool worldHud = s_mode == MODE_FREE_MOVE && !s_loadGuardActive
+        && ou && !ou->isPaused() && !dcUiWantsCursor();
+    const wchar_t* caption = worldHud && s_firstPersonActive && s_fpPlayerControlHookOk
+        ? fpInteractionCaption() : nullptr;
+    physHit interactionHit(true, false, 0.0f);
+    if (caption && !fpTraceInteraction(interactionHit)) caption = nullptr;
+    const bool interaction = caption != nullptr;
+    const bool want = worldHud && (interaction || (s_manualAttackOn && !s_firstPersonActive));
+    if (!caption) caption = L"Manual Attack";
     if (want && !s_manualHud && !s_manualHudTried)
     {
         s_manualHudTried = true;
@@ -5115,13 +5172,12 @@ static void manualAttackHudUpdate()
         {
             MyGUI::Gui* g = MyGUI::Gui::getInstancePtr();
             MyGUI::IntSize v = MyGUI::RenderManager::getInstance().getViewSize();
-            const int W = 120, H = 18;
+            const int W = 240, H = 18;
             if (g)
                 s_manualHud = g->createWidget<MyGUI::TextBox>("Kenshi_TextboxStandardText_Small",
                                   v.width / 2 - W / 2, 34, W, H, MyGUI::Align::Default, "Top", "dc_manual_attack_hud");
             if (s_manualHud)
             {
-                s_manualHud->setCaption("Manual Attack");
                 s_manualHud->setTextAlign(MyGUI::Align::Center);
                 s_manualHud->setTextColour(MyGUI::Colour::White);
                 s_manualHud->setNeedMouseFocus(false);
@@ -5135,7 +5191,8 @@ static void manualAttackHudUpdate()
     if (want)
     {
         MyGUI::IntSize v = MyGUI::RenderManager::getInstance().getViewSize();   // follows resolution changes
-        s_manualHud->setPosition(v.width / 2 - 60, 34);
+        s_manualHud->setCaption(caption);
+        s_manualHud->setPosition(v.width / 2 - 120, interaction ? v.height / 2 + 22 : 34);
         if (!s_manualHud->getVisible()) s_manualHud->setVisible(true);
     }
     else if (s_manualHud->getVisible()) s_manualHud->setVisible(false);
@@ -5684,6 +5741,16 @@ static void focusMarkersUpdate(CameraClass* thisptr)
     }
 }
 
+static bool fpTraceInteraction(physHit& hit)
+{
+    if (!s_firstPersonActive || !s_fpNode || !s_freeMoveAnchor) return false;
+    const Ogre::Vector3 forward = s_fpNode->getOrientation() * Ogre::Vector3::NEGATIVE_UNIT_Z;
+    const Ogre::Vector3 origin = s_fpNode->getPosition() + forward * 6.0f;
+    UtilityT::trace(hit, origin, forward * 75.0f, 0xFFFFFFFF);
+    return hit.hit && hit.distance <= 75.0f
+        && (hit.hitObject.getRootObject() || hit.getBuilding());
+}
+
 static void dcUpdateCrosshair(bool want)
 {
     MyGUI::Gui* g = MyGUI::Gui::getInstancePtr();
@@ -5714,6 +5781,11 @@ static void dcUpdateCrosshair(bool want)
     // contextual cursor under the crosshair, the real icon IS the indicator —
     // it renders at the pinned centre, so the "+" yields to it.
     bool iconWanted = want && dcPointerIsContextual();
+    if (iconWanted && s_firstPersonActive)
+    {
+        physHit hit(true, false, 0.0f);
+        iconWanted = fpInteractionCaption() && fpTraceInteraction(hit);
+    }
     s_xhH->setVisible(want && !iconWanted);
     s_xhV->setVisible(want && !iconWanted);
 
@@ -6176,6 +6248,142 @@ static void dcDriveFloorReveal()
     }
 }
 
+#include "FpvHud.inl"
+
+// SkyX draws the dome, planar clouds and volumetric clouds in separate passes.
+// Isolate the volume passes so the test preserves the rest of the sky.
+static void fpUpdateSkyClouds(bool hide)
+{
+    struct CloudPass
+    {
+        Ogre::MaterialPtr material;
+        unsigned short technique;
+        unsigned short pass;
+        Ogre::SceneBlendFactor source;
+        Ogre::SceneBlendFactor destination;
+        Ogre::SceneBlendFactor sourceAlpha;
+        Ogre::SceneBlendFactor destinationAlpha;
+    };
+    static std::vector<CloudPass> disabled;
+    if (!hide)
+    {
+        if (disabled.empty()) return;
+        for (size_t i = 0; i < disabled.size(); ++i)
+        {
+            const CloudPass& entry = disabled[i];
+            if (entry.technique >= entry.material->getNumTechniques()) continue;
+            Ogre::Technique* technique = entry.material->getTechnique(entry.technique);
+            if (entry.pass < technique->getNumPasses())
+                technique->getPass(entry.pass)->setSeparateSceneBlending(
+                    entry.source, entry.destination, entry.sourceAlpha, entry.destinationAlpha);
+        }
+        disabled.clear();
+        DebugLog("[FPV] SkyX volumetric clouds restored");
+        return;
+    }
+    if (!disabled.empty()) return;
+    Ogre::MaterialManager* manager = Ogre::MaterialManager::getSingletonPtr();
+    if (!manager) return;
+    const char* const names[] = { "SkyX_VolClouds", "SkyX_VolClouds_Lightning" };
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        Ogre::MaterialPtr material = manager->getByName(names[i]);
+        if (material.isNull()) continue;
+        for (unsigned short t = 0; t < material->getNumTechniques(); ++t)
+        {
+            Ogre::Technique* technique = material->getTechnique(t);
+            for (unsigned short p = 0; p < technique->getNumPasses(); ++p)
+            {
+                Ogre::Pass* pass = technique->getPass(p);
+                CloudPass entry = { material, t, p,
+                    pass->getSourceBlendFactor(), pass->getDestBlendFactor(),
+                    pass->getSourceBlendFactorAlpha(), pass->getDestBlendFactorAlpha() };
+                disabled.push_back(entry);
+                pass->setSeparateSceneBlending(Ogre::SBF_ZERO, Ogre::SBF_ONE,
+                    Ogre::SBF_ZERO, Ogre::SBF_ONE);
+            }
+        }
+    }
+    if (!disabled.empty()) DebugLog("[FPV] SkyX volumetric cloud passes disabled");
+}
+
+static float fpDoorDepth(Building* building, const Ogre::Vector3& eye, const Ogre::Vector3& direction)
+{
+    if (!building || !building->hasInterior() || building->getPosition().squaredDistance(eye) > 260.0f * 260.0f)
+        return 0.0f;
+    DoorStuff* door = building->getDoor();
+    if (!door || door->getDoorState() != DOORSTATE_OPEN) return 0.0f;
+    const Ogre::Vector3 outside = door->getDoorPosOutside();
+    Ogre::Vector3 inward = door->getDoorPosInside() - outside;
+    inward.y = 0.0f;
+    if (inward.normalise() < 0.01f) return 0.0f;
+    const Ogre::Vector3 center = door->getDoorPosition();
+    const float projection = direction.dotProduct(inward);
+    if (projection < 0.10f) return 0.0f;
+    const float depth = (center - eye).dotProduct(inward) / projection;
+    if (!(depth > 0.0f && depth < 155.0f)) return 0.0f;
+    const Ogre::Vector3 offset = eye + direction * depth - center;
+    const Ogre::Vector3 side(-inward.z, 0.0f, inward.x);
+    return fabsf(offset.dotProduct(side)) < 14.0f && offset.y > 0.0f && offset.y < 37.0f ? depth : 0.0f;
+}
+
+static void fpPreviewInterior()
+{
+    static hand preview;
+    static ULONGLONG lastScan = 0;
+    if (!ou || !ou->player || ou->isLoadingFromASaveGame() || s_loadGuardActive)
+    {
+        preview = hand();
+        return;
+    }
+    PlayerInterface* player = ou->player;
+    const bool outdoors = s_firstPersonActive && s_fpNode && s_freeMoveAnchor
+        && s_freeMoveAnchor->movement && !s_freeMoveAnchor->movement->isIndoors();
+    Building* next = nullptr;
+    if (outdoors)
+    {
+        const ULONGLONG now = GetTickCount64();
+        if (now - lastScan < 90) return;
+        lastScan = now;
+        const Ogre::Vector3 eye = s_fpNode->getPosition();
+        const Ogre::Vector3 direction = s_fpNode->getOrientation() * Ogre::Vector3::NEGATIVE_UNIT_Z;
+        Building* nearby = s_freeMoveAnchor->movement->building.getBuilding();
+        float closest = fpDoorDepth(nearby, eye, direction);
+        if (closest > 0.0f) next = nearby;
+
+        TownBase* town = s_freeMoveAnchor->getCurrentTownLocation();
+        TownBuildingsManager* manager = town ? town->getBuildingsManager() : nullptr;
+        if (manager)
+            for (auto it = manager->buildingEntities.begin(); it != manager->buildingEntities.end(); ++it)
+            {
+                const float depth = fpDoorDepth(it->first, eye, direction);
+                if (depth > 0.0f && (!next || depth < closest))
+                {
+                    next = it->first;
+                    closest = depth;
+                }
+            }
+    }
+
+    Building* previous = preview.getBuilding();
+    if (next == previous) return;
+    if (previous && !player->getInteriorsVisible(previous)
+        && (!s_freeMoveAnchor || !s_freeMoveAnchor->movement
+            || s_freeMoveAnchor->movement->building.getBuilding() != previous || outdoors))
+        previous->loadInteriorGraphics(false);
+
+    preview = hand();
+    if (next && !player->getInteriorsVisible(next))
+    {
+        if (!next->myInterior)
+            next->loadInteriorPhysical(true);
+        next->loadInteriorGraphics(true);
+        next->setFloorVisibility(0, true);
+        preview = next->getHandle();
+        DebugLog("[FPV] open doorway interior preview");
+    }
+}
+
 // CameraClass::update hook — runs AFTER the game's camera update, BEFORE
 // render: this is the only point whose writes survive to the frame.
 static void (*s_cameraUpdateOrig)(CameraClass* thisptr, bool controlEnabled);
@@ -6216,7 +6424,13 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
     int otsWheelPre = key ? key->mWheel : 0;
 
     s_cameraUpdateOrig(thisptr, ctlEnabled);
+    fpUpdateSkyClouds(s_firstPersonActive && s_fpHideVolumetricClouds
+        && ou && !ou->isLoadingFromASaveGame());
     manualAttackHudUpdate();    // "Manual Attack" label (self-gated)
+    if (ou && ou->player && !ou->isLoadingFromASaveGame())
+        fpUpdateHudLayout();
+    if (!s_firstPersonActive || !ou || ou->isLoadingFromASaveGame())
+        fpPreviewInterior();
     focusMarkersUpdate(thisptr);   // lock dot + weapon glints (self-gated)
 
     // SCENE-FREEING — the Ogre scene is actively being torn down: only `!ou`
@@ -6523,6 +6737,7 @@ static void cameraUpdate_hook(CameraClass* thisptr, bool controlEnabled)
     {
         dcDriveFloorReveal();
         fpDriveFrame(thisptr, uiOpenNow);
+        fpPreviewInterior();
         if (s_firstPersonActive) dcSyncRigYaw(thisptr, s_fpYawSm);   // world-map arrow
         {   // detailed log: is the open world map asking the camera for its facing (FP arrow fix)?
             static ULONGLONG s_mapDiagMs = 0;
@@ -7303,7 +7518,8 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
         thisptr->halt();
         thisptr->animationOverride = false;
         thisptr->movementMode      = MOVE_DIRECTION;
-        thisptr->setDesiredSpeed(thisptr->speedOrders);
+        const bool walking = fpWalkHeld();
+        thisptr->setDesiredSpeed(walking ? WALK : thisptr->speedOrders);
         thisptr->setDirectMovement(wasdDir, limit);
 
         // Pre-charge currentMotion to jump-start acceleration ramp-up.
@@ -7330,9 +7546,9 @@ static void charMovUpdate_hook(CharMovement* thisptr, float time)
             // (the setDirectMovement limit alone didn't bind because this velocity
             // write does).  Clamp the pre-charge to `limit` so the cap actually holds.
             float floorSpeed = thisptr->desiredSpeed;
-            if (s_settingWasdSpeedCap && floorSpeed > limit) floorSpeed = limit;
+            if ((s_settingWasdSpeedCap || walking) && floorSpeed > limit) floorSpeed = limit;
             if (preSpeed < floorSpeed) preSpeed = floorSpeed;
-            if (s_settingWasdSpeedCap && preSpeed > limit) preSpeed = limit;
+            if ((s_settingWasdSpeedCap || walking) && preSpeed > limit) preSpeed = limit;
             thisptr->currentMotion = wasdDir * preSpeed;
         }
 
@@ -7833,6 +8049,77 @@ static bool manualAttackCommitLive()
 }
 
 // Main thread, once per frame: a fresh Attack press becomes a commit window.
+static hand s_fpPoseOwner;
+static std::string s_fpPoseClip;
+static ULONGLONG s_fpPoseStart = 0;
+static bool s_fpGuardPose = false;
+
+static bool fpStartPose(Character* character, AnimationClass* animation,
+                        const CombatTechniqueData* technique, bool guard)
+{
+    if (!animation || !technique || technique->animation.empty()
+        || !animation->getAnimationData(technique->animation))
+        return false;
+    s_fpPoseOwner = character->getHandle();
+    s_fpPoseClip = technique->animation;
+    s_fpPoseStart = GetTickCount64();
+    s_fpGuardPose = guard;
+    return true;
+}
+
+static void fpUpdateWeaponPose()
+{
+    if (s_fpPoseClip.empty()) return;
+    Character* character = s_freeMoveAnchor;
+    const ULONGLONG elapsed = GetTickCount64() - s_fpPoseStart;
+    if (!s_firstPersonActive || !character || !(s_fpPoseOwner == character)
+        || character->isInCombatMode(true, true) || isProtectedAnimationState(character)
+        || dcUiWantsCursor() || (!s_fpGuardPose && elapsed >= 650)
+        || (s_fpGuardPose && (!s_blockHeld || elapsed >= (ULONGLONG)s_blockHoldMs)))
+    {
+        s_fpPoseClip.clear();
+        return;
+    }
+    CombatClass* combat = character->getCombatClass();
+    AnimationClass* animation = combat ? combat->animation : nullptr;
+    AnimationData* clip = animation ? animation->getAnimationData(s_fpPoseClip) : nullptr;
+    if (clip)
+    {
+        const float phase = s_fpGuardPose ? std::min(0.32f, elapsed / 520.0f) : elapsed / 650.0f;
+        animation->runAnimation_manualTiming(clip, phase, 1.0f);
+    }
+}
+
+static bool fpPlayAirSwing(Character* character)
+{
+    if (!s_firstPersonActive || !character
+        || character->isDead() || isProtectedAnimationState(character))
+        return false;
+    CharacterHuman* human = character->isHuman();
+    if (!human || !human->weaponInHands || !human->weaponInHands->isSword())
+        return false;
+    CombatClass* combat = human->getCombatClass();
+    CharStats* stats = human->getStats();
+    if (!combat || !combat->animation || !stats)
+        return false;
+
+    const float reach = stats->getCurrentWeaponLength();
+    CombatTechniqueData* technique = stats->chooseAttack(reach * 0.6f, reach, nullptr, true);
+    if (!technique) technique = stats->chooseAttack(reach, reach, nullptr, true);
+    if (!technique)
+    {
+        DebugLog("[FPV] no compatible air-swing animation");
+        return false;
+    }
+
+    // No combat target or damage event is created for an air swing.
+    if (!fpStartPose(character, combat->animation, technique, false))
+        return false;
+    s_attackRecoveryUntilMs = GetTickCount64() + 650;
+    DebugLog("[FPV] air swing animation started");
+    return true;
+}
+
 static void manualAttackPressTick()
 {
     ULONGLONG press = s_attackPressMs;
@@ -7843,6 +8130,9 @@ static void manualAttackPressTick()
     if (!s_settingManualBlock || s_mode != MODE_FREE_MOVE || !s_freeMoveAnchor
         || s_dcShutdownInProgress || s_loadGuardActive)          why = "not_dc";
     else if (!s_manualAttackOn)                                   why = "manual_off";  // E is a manual-attack control
+    else if (s_firstPersonActive && dcUiWantsCursor())             why = "ui";
+    else if (s_firstPersonActive && s_freeMoveAnchor->isHuman()
+             && !s_freeMoveAnchor->isHuman()->weaponInHands)       why = "weapon_sheathed";
     else if (s_staggerStartMs != 0)                               why = "staggered";   // dropped, never buffered
     else if (s_attackActive)                                      why = "in_flight";   // one swing until it finishes
     else if (now < s_attackRecoveryUntilMs)                       why = "recovery";    // last swing's follow-through
@@ -7850,7 +8140,11 @@ static void manualAttackPressTick()
              && press - s_attackAcceptedPressMs < (ULONGLONG)s_inputRepeatGuardMs) why = "repeat";  // accidental double-tap
     else if (s_dodgeActiveTech)                                 { why = "dodging_buffered"; s_attackAfterDodgeMs = press; }   // dodge-then-strike
     else if (!s_freeMoveAnchor->isInCombatMode(true, true)
-             && (s_lastInCombatMs == 0 || now - s_lastInCombatMs > 1500)) why = "no_combat";
+             && (s_lastInCombatMs == 0 || now - s_lastInCombatMs > 1500))
+    {
+        if (fpPlayAirSwing(s_freeMoveAnchor)) return;
+        why = "no_combat";
+    }
     if (why)
     {
         char b[96];
@@ -7867,6 +8161,27 @@ static void manualAttackPressTick()
 }
 
 // Once per frame from mainLoop: hold/release edges drive the vanilla order.
+static CombatTechniqueData* manualBlockPick(Character* me, Character* foe, int* wantOut);
+
+static void fpPlayGuardPose(Character* character)
+{
+    if (!s_firstPersonActive || !character || s_attackActive || s_dodgeActiveTech
+        || dcUiWantsCursor() || character->isInCombatMode(true, true)
+        || isProtectedAnimationState(character))
+        return;
+    CharacterHuman* human = character->isHuman();
+    if (!human || !human->weaponInHands || !human->weaponInHands->isSword()) return;
+    CombatClass* combat = character->getCombatClass();
+    CharStats* stats = character->getStats();
+    if (!combat || !combat->animation || !stats) return;
+    manualDodgeBuildCopies();
+    CombatTechniqueData* guard = manualBlockPick(character, nullptr, nullptr);
+    if (!guard) return;
+    if (!fpStartPose(character, combat->animation, guard, true))
+        return;
+    DebugLog("[FPV] guard animation started");
+}
+
 static void manualBlockTick()
 {
     // WORLD-LIVE GATE (crash 2026-09-21, dump: AV in manualStaggered +0x20 =
@@ -7958,6 +8273,7 @@ static void manualBlockTick()
     {
         s_blockHeldPrev = held;
         manualBlockOrder(held);
+        if (held) fpPlayGuardPose(s_freeMoveAnchor);
         if (!held)
         {
             s_blockCooldownUntilMs = (nowT < s_perfectRewardUntilMs) ? 0     // perfect reward: no cooldown
@@ -8368,7 +8684,8 @@ static void manualAttackInject(CombatClass* cc)
     Character* foe = manualAttackFindFoe(cc, me);
     if (!foe)
     {
-        VerbLog("[WASDCombat] attack_no_target (no hostile in range - press ignored)");
+        if (!fpPlayAirSwing(me))
+            VerbLog("[WASDCombat] attack_no_target");
         s_attackCommitUntilMs = 0;
         return;
     }
@@ -9771,6 +10088,52 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
         }
     }
 
+    if (!s_userWantsFP || !s_freeMoveAnchor || !(s_fpDrawnOwner == s_freeMoveAnchor))
+        s_fpDrawnOwner = hand();
+
+    // Handle draw and sheath on the game thread, after the live-anchor checks.
+    static bool drawKeyWasDown = false;
+    const bool drawKeyDown = (GetAsyncKeyState('R') & 0x8000) != 0;
+    const bool drawPressed = drawKeyDown && !drawKeyWasDown;
+    drawKeyWasDown = drawKeyDown;
+    if (drawPressed && s_firstPersonActive && s_mode == MODE_FREE_MOVE
+        && s_freeMoveAnchor && !dcUiWantsCursor() && isKenshiForeground()
+        && !s_freeMoveAnchor->isDead() && !isProtectedAnimationState(s_freeMoveAnchor)
+        && !s_attackActive && !s_dodgeActiveTech && s_staggerStartMs == 0)
+    {
+        CharacterHuman* human = s_freeMoveAnchor->isHuman();
+        if (human && human->weaponInHands)
+        {
+            s_fpDrawnOwner = hand();
+            human->sheatheWeapon();
+            DebugLog("[FPV] weapon sheathed by R");
+        }
+        else if (human)
+        {
+            Inventory* inventory = human->getInventory();
+            Weapon* weapon = inventory ? human->getThePreferredWeapon() : nullptr;
+            if (weapon)
+            {
+                lektor<InventorySection*>& sections = inventory->getAllSections();
+                for (auto it = sections.begin(); it != sections.end(); ++it)
+                {
+                    InventorySection* section = *it;
+                    if (!section || !section->isAnEquippedItemSection || !section->hasItem(weapon))
+                        continue;
+                    // Drawing can mutate inventory. Copy the section name first.
+                    const std::string name = section->name;
+                    if (human->drawWeapon(weapon, name))
+                    {
+                        s_fpDrawnOwner = human->getHandle();
+                        s_manualAttackOn = true;
+                        DebugLog("[FPV] weapon drawn by R");
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
     // Enemy body-clip clearance sampling (first-person combat, 2026-08-01): find
     // the nearest LIVE hostile to the anchor each frame; fpDriveFrame turns it
     // into an eye pullback + near-clip tighten so an aggressor pressing into the
@@ -10195,6 +10558,7 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
     // over combat locomotion is enforced inside charMovUpdate_hook.
     s_retreatLockGoSuppressed = false;
 
+    fpUpdateWeaponPose();
     s_mainLoopOrig(thisptr, time);
 
     // Post-loop load guard.
@@ -11207,9 +11571,95 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
 // PlayerInterface::playerControl hook
 // -----------------------------------------------------------------------
 static void (*s_playerControlOrig)(PlayerInterface*, InputHandler&);
+static void (*s_sheatheWeaponOrig)(CharacterHuman*);
+
+static void sheatheWeapon_hook(CharacterHuman* character)
+{
+    if (s_firstPersonActive && s_mode == MODE_FREE_MOVE && character == s_freeMoveAnchor
+        && ou && !s_loadGuardActive && !ou->isLoadingFromASaveGame()
+        && s_fpDrawnOwner == character && character->weaponInHands
+        && !isOwnInventoryOpen() && !character->isDead() && !isProtectedAnimationState(character))
+        return;
+    s_sheatheWeaponOrig(character);
+}
+
+static void fpDispatchPlayerControl(PlayerInterface* player, InputHandler& input)
+{
+    static bool eWasDown = false;
+    static bool interacting = false;
+    const bool eDown = (GetAsyncKeyState('E') & 0x8000) != 0;
+    const bool pressed = eDown && !eWasDown;
+    eWasDown = eDown;
+
+    s_fpWorldControls = s_firstPersonActive && s_mode == MODE_FREE_MOVE
+        && isKenshiForeground() && ou && !ou->isLoadingFromASaveGame()
+        && !player->isBuildMode() && !dcUiWantsCursor();
+    if (!s_fpWorldControls)
+    {
+        interacting = false;
+        s_playerControlOrig(player, input);
+        return;
+    }
+
+    const bool previousInteraction = interacting;
+    physHit hit(true, false, 0.0f);
+    const bool nearby = pressed && fpInteractionCaption() && fpTraceInteraction(hit);
+    if (nearby && (s_xhPtrName == "door" || s_xhPtrName == "door_escape"))
+    {
+        Building* building = hit.getBuilding();
+        DoorStuff* door = building ? building->getDoor() : nullptr;
+        if (door && s_freeMoveAnchor->movement)
+        {
+            const TaskType action = door->getDoorState() == DOORSTATE_OPEN ? CLOSE_DOOR : OPEN_DOOR;
+            const bool previousPointClick = s_playerPointClickActive;
+            s_playerPointClickActive = true;
+            s_freeMoveAnchor->addOrder(building, action, door, false, true, door->getDoorPosition());
+            s_playerPointClickActive = previousPointClick;
+            DebugLog("[FPV] queued nearby door interaction from E");
+        }
+        interacting = eDown && (previousInteraction || !door);
+    }
+    else
+        interacting = eDown && (previousInteraction || nearby);
+    const bool mouseRight = input.mRight, mouseRightLast = input.lastMRight;
+    const bool mouseRightDown = input.mRDown, mouseRightUp = input.mRUp;
+    const bool mouseLeft = input.mLeft, mouseLeftLast = input.lastMLeft;
+    const bool mouseLeftDown = input.mLDown, mouseLeftUp = input.mLUp;
+    const bool cachedRightDown = player->mRightDown, cachedRightUp = player->mRightUp;
+    const bool cachedLeftDown = player->mLeftDown, cachedLeftUp = player->mLeftUp;
+    if (s_manualAttackOn && s_bindVk[KR_ATTACK] == VK_LBUTTON && (mouseLeftDown || cachedLeftDown))
+        s_attackPressMs = GetTickCount64();
+    input.mRight = interacting;
+    input.lastMRight = previousInteraction;
+    input.mRDown = interacting && !previousInteraction;
+    input.mRUp = !interacting && previousInteraction;
+    player->mRightDown = input.mRDown;
+    player->mRightUp = input.mRUp;
+    if (s_manualAttackOn)
+    {
+        input.mLeft = input.lastMLeft = input.mLDown = input.mLUp = false;
+        player->mLeftDown = player->mLeftUp = false;
+    }
+
+    s_playerControlOrig(player, input);
+
+    input.mRight = mouseRight;
+    input.lastMRight = mouseRightLast;
+    input.mRDown = mouseRightDown;
+    input.mRUp = mouseRightUp;
+    input.mLeft = mouseLeft;
+    input.lastMLeft = mouseLeftLast;
+    input.mLDown = mouseLeftDown;
+    input.mLUp = mouseLeftUp;
+    player->mRightDown = cachedRightDown;
+    player->mRightUp = cachedRightUp;
+    player->mLeftDown = cachedLeftDown;
+    player->mLeftUp = cachedLeftUp;
+}
 
 static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
 {
+    s_fpWorldControls = false;
     if (s_dcShutdownInProgress) {
         if (!s_hookBlockLoggedPCtrl) {
             s_hookBlockLoggedPCtrl = true;
@@ -11254,7 +11704,7 @@ static void playerControl_hook(PlayerInterface* thisptr, InputHandler& k)
                     DebugLog("[WASDCombat] free_camera_input_suppressed_dc"); }
         }
     }
-    s_playerControlOrig(thisptr, k);
+    fpDispatchPlayerControl(thisptr, k);
 
     if (s_mode == MODE_FREE_MOVE
         && !s_fpActive && !s_firstPersonActive   // OTS/FP own a DETACHED camera node — never
@@ -11848,6 +12298,15 @@ static void optionsCreate_hook(OptionsWindow* self)
 static void (*s_processKeysOrig)(GameWorld* thisptr);
 static void processKeys_hook(GameWorld* thisptr)
 {
+    if (key && s_firstPersonActive && s_mode == MODE_FREE_MOVE
+        && (GetAsyncKeyState('R') & 0x8000) && !dcUiWantsCursor())
+    {
+        for (auto it = key->events.begin(); it != key->events.end(); )
+        {
+            if ((*it)->name == "stop_movement") it = key->events.erase(it);
+            else ++it;
+        }
+    }
     // MANUAL BLOCK: while DC is on, our Block key must not also flip vanilla's
     // orders-panel block MODE.  Orig never clears key->events, so erasing the
     // command BEFORE orig reliably stops the dispatch (v1.9.2 pattern).
@@ -12011,6 +12470,13 @@ __declspec(dllexport) void startPlugin()
         DebugLog("WASDCombatPlugin: saveOptions hook OK");
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
+            KenshiLib::GetRealAddress(&CharacterHuman::_NV_sheatheWeapon),
+            &sheatheWeapon_hook, &s_sheatheWeaponOrig))
+        ErrorLog("[FPV] weapon sheath hook failed");
+    else
+        DebugLog("[FPV] weapon sheath hook active");
+
+    if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&GameWorld::processKeys),
             &processKeys_hook, &s_processKeysOrig))
         ErrorLog("WASDCombatPlugin: GameWorld::processKeys hook FAILED — using INI keybind fallback");
@@ -12063,7 +12529,10 @@ __declspec(dllexport) void startPlugin()
             &playerControl_hook, &s_playerControlOrig))
         ErrorLog("WASDCombatPlugin: playerControl hook FAILED");
     else
+    {
+        s_fpPlayerControlHookOk = true;
         DebugLog("WASDCombatPlugin: playerControl hook OK");
+    }
 
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(
             KenshiLib::GetRealAddress(&Character::removeJob),
