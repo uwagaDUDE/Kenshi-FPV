@@ -1160,6 +1160,9 @@ static const float FP_EYE_MIN_FORWARD = 2.2f;
 // back to the tuned position (tau ~250 ms, gone by ~2 s).
 static bool          s_fpWasMoving        = false;
 static ULONGLONG     s_fpMoveBoostStartMs = 0;
+// Sustained run boost (user tune 2026-12-11): while jogging/running, the
+// eye gets another +10% forward, smoothed in/out so gait changes ease.
+static float         s_fpRunBoostSmooth   = 1.0f;
 
 // -----------------------------------------------------------------------
 // Native Controls-menu keybinds (v1.7.3) — TOGGLE + SPEED ONLY.
@@ -4580,6 +4583,7 @@ static void enterFirstPerson()
     s_fpBodyYaw         = s_fpYaw;   // body starts aligned with the opening view
     s_fpWasMoving       = false;
     s_fpMoveBoostStartMs = 0;
+    s_fpRunBoostSmooth  = 1.0f;
     s_fpHeadSmoothValid = false;
     s_fpBoneLogged      = false;
     s_firstPersonActive = true;
@@ -5102,7 +5106,17 @@ static void fpDriveFrame(CameraClass* thisptr, bool uiOpen)
         toEye.y = 0.0f;
         float fwdC0 = toEye.dotProduct(viewFwdH);
         eye += viewFwdH * (fwdC0 * 0.15f);
-        float fwdC = fwdC0 * 1.15f;
+        // Sustained run boost: +10% forward while jogging/running (JOG is
+        // the DC cruise tier, RUN/GROUPED the sprint tiers), smoothed so
+        // starting/stopping the run eases instead of snapping.
+        {
+            MoveSpeed gaitNow = mvFP->speedOrders;
+            bool runningNow = fpMoving && (gaitNow == JOG || gaitNow == RUN || gaitNow == GROUPED);
+            float runTarget = runningNow ? 1.10f : 1.0f;
+            s_fpRunBoostSmooth += (runTarget - s_fpRunBoostSmooth) * 0.10f;
+            eye += viewFwdH * (fwdC0 * 1.15f * (s_fpRunBoostSmooth - 1.0f));
+        }
+        float fwdC = fwdC0 * 1.15f * s_fpRunBoostSmooth;
         if (fwdC < FP_EYE_MIN_FORWARD)
         {
             eye += viewFwdH * (FP_EYE_MIN_FORWARD - fwdC);
@@ -10829,8 +10843,16 @@ static void mainLoop_hook(GameWorld* thisptr, float time)
     // over combat locomotion is enforced inside charMovUpdate_hook.
     s_retreatLockGoSuppressed = false;
 
-    fpUpdateWeaponPose();
     s_mainLoopOrig(thisptr, time);
+
+    // FP weapon pose AFTER the vanilla loop (field 2026-12-11: "air swing
+    // started" in the log but no animation on screen).  The pose was applied
+    // BEFORE orig, and orig's animation update overwrote the manual-timing
+    // pose in the very same frame.  Post-orig it is the final pose the
+    // renderer sees.  World-live gate mirrors manualBlockTick (no anchor
+    // deref while a load is tearing the world down).
+    if (ou && ou->player && !dcRealLoad())
+        fpUpdateWeaponPose();
 
     // Post-loop load guard.
     if (!ou || !ou->player || dcRealLoad())
